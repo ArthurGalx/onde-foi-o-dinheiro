@@ -673,7 +673,7 @@ tr:hover td.desc .fixdel,td.desc .fixdel:focus-visible,td.desc .fixdel.armed{opa
   <section class="import" id="import">
     <div class="drop" id="drop">
       <h3>Solte aqui os arquivos do C6</h3>
-      <p>Fatura (<span class="num">.xls</span>), extrato (<span class="num">.xlsx</span>) e o extrato do Flash (<span class="num">.csv</span>) — pode soltar vários de uma vez.</p>
+      <p>Fatura (<span class="num">.xls</span>), extrato (<span class="num">.xlsx</span>) o extrato do Flash (<span class="num">.csv</span>) e o <span class="num">.csv</span> montado dos prints da fatura aberta — pode soltar vários de uma vez.</p>
       <div class="row">
         <input type="password" id="pw" placeholder="senha" inputmode="numeric" autocomplete="off" aria-label="Senha dos arquivos">
         <button class="btn" id="pick">Escolher arquivos</button>
@@ -1142,9 +1142,9 @@ const RULES = [
   // comida
   [/MERCADINHO|BOA HORA|HORTIFRUTI|\bMERCADO\b|CONFEITARIA|PADARIA|SUPERMERCAD|CARREFOUR|PAO DE ACUCAR|\bASSAI\b|\bDIA\b SUPER|SMART BREAK|EMPORIO|ATACAD|SACOLAO|QUITANDA|ACOUGUE|ADEGA|LIV ?UP|\bDAKI\b|MINUTO PA|CASA DE CARNE|\bPANIF|PANIFICADORA|COMERCIO DE ALIM|ALIMENTOS/, 'Comida','Mercado'],
   [/IFD\*|IFOOD|99 ?FOOD|99FOOD|RAPPI|UBER ?\*?EATS|DELIVERY|KEETA|^KEE\*/, 'Comida','Delivery'],
-  [/RESTAURANT|\bREST\b|LANCHONET|PIZZARIA|BURGER|HAMBURG|SORV|GASTRONOM|CAFETERIA|\bCAFE\b|CANTINA|SUSHI|TEMAKI|COMIDA|COZINHA|GRILL|CHURRASC|AROMA DA MAMA|CAUCASUS|FRADIQUE|FILHAO|COOKIE|PASTEL|CHOCOLAT|GELAT|DOCERIA|\bACAI\b|CENOURADAS|SUCOS?|\bTHAI\b|\bFOOD\b|FALAF|LEBANESE/, 'Comida','Restaurante'],
+  [/RESTAURANT|\bREST\b|BOMBONIERE|DOCERIA|LANCHONET|PIZZARIA|BURGER|HAMBURG|SORV|GASTRONOM|CAFETERIA|\bCAFE\b|CANTINA|SUSHI|TEMAKI|COMIDA|COZINHA|GRILL|CHURRASC|AROMA DA MAMA|CAUCASUS|FRADIQUE|FILHAO|COOKIE|PASTEL|CHOCOLAT|GELAT|DOCERIA|\bACAI\b|CENOURADAS|SUCOS?|\bTHAI\b|\bFOOD\b|FALAF|LEBANESE/, 'Comida','Restaurante'],
   // transporte do dia a dia
-  [/\bUBER\b|^99\*|\b99\*|99 ?TAXI|CABIFY|INDRIVE|\bTAXI\b/, 'Transporte','App'],
+  [/\bUBER\b|UBERRIDES|^99\*|\b99\*|99 ?TAXI|CABIFY|INDRIVE|\bTAXI\b/, 'Transporte','App'],
   [/BILHUNICO|BILHETE UNICO|AUTOPASS|PRODATA|TARIFA TRANS|\bJAE\b|SPTRANS|\bMETRO\b|\bCPTM\b|VIA MOBILIDADE|TRANSPORTE PUBLICO|RECARGA/, 'Transporte','Público'],
   [/POSTO |\bSHELL\b|IPIRANGA|PETROBRAS|COMBUSTIVEL|ESTACIONAMENTO|ZONA AZUL|PEDAGIO|\bIPVA\b|LICENCIAMENTO|OFICINA|AUTO CENTER/, 'Transporte','Carro'],
   // roupas e cuidados
@@ -1206,7 +1206,7 @@ const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
    EBN*SPOTIFY. Aqui viram um nome só, que é a chave das regras. */
 const BRANDS = [
   [/UBERONE|ONEMEMBERS/, 'Uber One'],
-  [/^UBER/, 'Uber'],
+  [/^UBER|UBERRIDES|UBER ?TRIP/, 'Uber'],
   [/99FOOD/, '99Food'],
   [/^99/, '99'],
   [/APPLECOM|ITUNES/, 'Apple'],
@@ -1372,6 +1372,8 @@ function parseFile(name, wb){
       if(c0.startsWith('DATA LANCAMENTO') || c0.startsWith('DATA DE LANCAMENTO')){ hi=i; type='extrato'; break; }
       const line = norm((rows[i]||[]).join(' '));
       if(c0==='DATA' && /MOVIMENTACAO/.test(line)){ hi=i; type='flash'; break; }
+      // CSV montado a partir de prints da fatura aberta: Data;Descrição;Valor;Parcela;Fatura
+      if(c0==='DATA' && /DESCRICAO/.test(line) && /VALOR/.test(line)){ hi=i; type='print'; break; }
     }
     if(hi<0) continue;
     kind = type;
@@ -1387,6 +1389,26 @@ function parseFile(name, wb){
       const r = rows[i]; if(!r) continue;
       const d = parseDate(r[0]); if(!d) continue;
 
+      if(type==='print'){
+        // gasto da fatura aberta, lido de print: provisório até a fatura fechada chegar
+        const col = nm => (rows[hi]||[]).findIndex(h=>norm(h).startsWith(nm));
+        const cD = col('DESCRICAO'), cV = col('VALOR'), cP = col('PARCELA'), cF = col('FATURA');
+        const desc = String(r[cD]||'').trim();
+        const amount = parseBRL(r[cV]);
+        if(!desc || !isFinite(amount) || amount===0) continue;
+        const pm = /^(\d+)\s*(?:\/|de)\s*(\d+)$/i.exec(String(cP>=0 && r[cP] || '').trim());
+        const parcela = pm ? pm[1]+'/'+pm[2] : '';
+        // parcela 2/3 em diante é cobrada no mês da fatura, não no da compra
+        const fm = cF>=0 ? /^(\d{1,2})\/(\d{4})$/.exec(String(r[cF]||'').trim()) : null;
+        const month = pm && +pm[1] > 1 && fm ? fm[2]+'-'+fm[1].padStart(2,'0') : iso(d).slice(0,7);
+        const key = ['P',iso(d),norm(desc),amount,parcela].join('|');
+        const n = (seen.get(key)||0); seen.set(key, n+1);
+        const t = mkTx({ id:'p'+hash(key+'#'+n), date:iso(d), month, raw:desc, amount, source:'print',
+                         method:'Crédito', parcela, isIncome:false });
+        t.prov = true;
+        tx.push(t);
+        continue;
+      }
       if(type==='flash'){
         // Data, Hora, Movimentação, Valor, Meio de Pagamento, Saldo
         const desc = String(r[2]||'').trim();
@@ -1741,7 +1763,7 @@ function renderFiles(report){
     row.appendChild(el('span','impname', f.name));
     if(f.erro){ row.appendChild(el('span','impres err', f.erro)); box.appendChild(row); return; }
     const tipo = f.kind==='fatura' ? (f.invMonth ? 'fatura de '+monthLabel(f.invMonth) : 'fatura')
-               : f.kind==='flash' ? 'extrato do Flash' : 'extrato da conta';
+               : f.kind==='flash' ? 'extrato do Flash' : f.kind==='print' ? 'prints da fatura aberta' : 'extrato da conta';
     row.appendChild(el('span','impmeta', tipo + (f.from ? ' · ' + ptDate(f.from) + ' a ' + ptDate(f.to) : '')));
     row.appendChild(el('span','impres',
       f.rows + ' linha' + (f.rows===1?'':'s') + ' · ' +
