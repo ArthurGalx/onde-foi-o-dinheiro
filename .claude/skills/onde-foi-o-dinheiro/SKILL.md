@@ -5,7 +5,7 @@ description: Ajudar o Arthur com o app "Onde foi o dinheiro" (arthurgalx.github.
 
 # Onde foi o dinheiro
 
-App de gastos pessoais do Arthur. É uma página só (`index.html`), publicada pelo GitHub Pages a partir da branch `main` do repositório `ArthurGalx/onde-foi-o-dinheiro`. Os dados ficam no navegador e são sincronizados com o Supabase depois do login por e-mail. Não ficam no repositório.
+App de gastos pessoais do Arthur. É uma página só (`index.html`), publicada pelo GitHub Pages a partir da branch `main` do repositório `ArthurGalx/onde-foi-o-dinheiro`. Os dados ficam no navegador e são sincronizados com o Supabase depois do login (e-mail e senha, ou link por e-mail no primeiro acesso e quando esquecer a senha). O Arthur divide a mesma conta com o Muse, que vê os mesmos gastos. Não ficam no repositório.
 
 Fale com ele em português, com frases curtas e sem jargão.
 

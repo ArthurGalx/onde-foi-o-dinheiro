@@ -79,7 +79,7 @@ button{font-family:inherit;font-size:inherit;cursor:pointer}
 .drop h3{font-size:16px;margin-bottom:4px}
 .drop p{color:var(--ink-2);font-size:13.5px;margin:0 0 14px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
-input[type=password],input[type=text],select{font-family:var(--f-body);font-size:14px;padding:8px 11px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--ink)}
+input[type=password],input[type=text],input[type=email],select{font-family:var(--f-body);font-size:14px;padding:8px 11px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface);color:var(--ink)}
 input[type=password]{font-family:var(--f-mono);letter-spacing:.1em;width:130px}
 .btn{background:var(--btn);color:var(--btn-ink);border:0;border-radius:7px;padding:9px 16px;font-weight:600;font-size:14px}
 .btn:hover{filter:brightness(1.08)}
@@ -638,6 +638,7 @@ tr:hover td.desc .fixdel,td.desc .fixdel:focus-visible,td.desc .fixdel.armed{opa
 .sync:empty{display:none}
 .syncform{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .syncform input{width:210px;min-height:38px}
+.syncform input[type=password]{width:150px;font-family:var(--f-body);letter-spacing:normal}
 .syncform .btn,.syncpill{display:inline-flex;align-items:center;gap:7px;min-height:38px}
 .syncpill{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500}
 .syncpill.ok{color:var(--pos);border-color:var(--pos-soft);background:var(--pos-soft)}
@@ -645,9 +646,14 @@ tr:hover td.desc .fixdel,td.desc .fixdel:focus-visible,td.desc .fixdel.armed{opa
 .syncpill.err{color:var(--crit);border-color:var(--crit-soft);background:var(--crit-soft)}
 .syncout{border:0;background:transparent;color:var(--ink-3);font-size:12.5px;padding:8px 6px;min-height:38px}
 .syncout:hover{color:var(--ink)}
+.syncout.cta{color:var(--brand-ink);background:var(--brand);border-radius:999px;padding:8px 12px;font-weight:600}
+.syncout.cta:hover{color:var(--brand-ink)}
+#senhaDlg form{display:grid;gap:10px;margin-top:6px}
+#senhaDlg input[type=password]{width:100%;font-family:var(--f-body);letter-spacing:normal;min-height:42px}
+#senhaDlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .syncnote{flex-basis:100%;text-align:right;font-size:12.5px;color:var(--pos)}
 .syncnote.err{color:var(--crit)}
-@media(max-width:640px){.topside{align-items:stretch;width:100%}.sync,.syncform{justify-content:flex-start}.syncnote{text-align:left}.syncform input{flex:1;min-width:0}.acct{text-align:left}}
+@media(max-width:640px){.topside{align-items:stretch;width:100%}.sync,.syncform{justify-content:flex-start}.syncnote{text-align:left}.syncform input{flex:1;min-width:0}.syncform input[type=email]{flex-basis:100%}.syncform input[type=password]{width:auto}.acct{text-align:left}}
 </style>
 
 <div class="wrap">
@@ -912,6 +918,19 @@ tr:hover td.desc .fixdel,td.desc .fixdel:focus-visible,td.desc .fixdel.armed{opa
   <div class="dhead"><h2 id="aTitle">Atalho do iPhone</h2><button type="button" class="fixdel" id="aClose" aria-label="Fechar">×</button></div>
   <p class="fnote" style="margin-top:0">Toda compra com Apple Pay vira um gasto aqui na hora, sem você fazer nada. Precisa de iOS 17 ou mais novo.</p>
   <div id="aBody"></div>
+</dialog>
+<dialog class="dlg" id="senhaDlg" aria-labelledby="sTitle">
+  <div class="dhead"><h2 id="sTitle">Senha do app</h2><button type="button" class="fixdel" id="sClose" aria-label="Fechar">×</button></div>
+  <p class="fnote" style="margin-top:0">Com a senha, você entra em qualquer navegador com o e-mail <b id="sEmail"></b> e a senha, sem esperar o link. Quem entrar com ela vê e muda tudo que está aqui.</p>
+  <form id="sForm">
+    <input type="email" id="sUser" autocomplete="username" class="sr" tabindex="-1" aria-hidden="true">
+    <label class="fnote" for="sPass1">Nova senha (8 ou mais caracteres)</label>
+    <input type="password" id="sPass1" autocomplete="new-password" minlength="8" required>
+    <label class="fnote" for="sPass2">Repita a senha</label>
+    <input type="password" id="sPass2" autocomplete="new-password" minlength="8" required>
+    <p class="fnote" id="sMsg" role="status"></p>
+    <div class="row"><button type="submit" class="btn" id="sSave">Salvar senha</button></div>
+  </form>
 </dialog>
 <div class="tt" id="tt"></div>
 
@@ -3745,6 +3764,27 @@ async function pullInbox(){
   if(delErr) console.error(delErr);
 }
 
+function openSenha(){
+  const dlg = $('#senhaDlg');
+  const email = (cloudUser && cloudUser.email) || '';
+  $('#sEmail').textContent = email; $('#sUser').value = email;
+  $('#sPass1').value = ''; $('#sPass2').value = ''; $('#sMsg').textContent = '';
+  $('#sClose').onclick = ()=> dlg.close();
+  $('#sForm').onsubmit = async e => {
+    e.preventDefault();
+    const a = $('#sPass1').value, b = $('#sPass2').value, msg = $('#sMsg');
+    if(a !== b){ msg.textContent = 'As duas senhas estão diferentes.'; return; }
+    $('#sSave').disabled = true; msg.textContent = 'Salvando…';
+    const { data, error } = await supa.auth.updateUser({ password: a, data: { tem_senha: true } });
+    $('#sSave').disabled = false;
+    if(error){ msg.textContent = /same/i.test(error.message) ? 'Essa já é a sua senha.' : /weak|short|least/i.test(error.message) ? 'Senha fraca demais: use uma mais longa.' : 'Não deu: '+error.message; return; }
+    if(data && data.user) cloudUser = data.user;
+    msg.textContent = 'Senha salva. Agora dá para entrar com o e-mail e a senha em qualquer lugar.';
+    renderSync();
+    setTimeout(()=> dlg.close(), 1600);
+  };
+  dlg.showModal();
+}
 async function openAtalho(){
   const dlg = $('#atalhoDlg');
   const box = $('#aBody'); box.innerHTML = '';
@@ -3943,18 +3983,34 @@ function renderSync(){
   box.innerHTML = '';
   if(!supa) return;
   if(!cloudUser){
+    /* e-mail e senha: dá para entrar em qualquer navegador sem abrir o e-mail, e o
+       gerenciador de senhas (iCloud, Google) guarda. O link por e-mail continua para
+       o primeiro acesso e para quem esqueceu a senha. */
     const form = el('form','syncform');
     const lbl = el('label','sr','Seu e-mail'); lbl.htmlFor = 'syncEmail';
-    const inp = el('input'); inp.type='email'; inp.id='syncEmail'; inp.required = true; inp.placeholder='seu e-mail'; inp.autocomplete='email';
-    const btn = el('button','btn tiny'); btn.type='submit'; btn.innerHTML = CLOUD_ICON + '<span>Entrar e sincronizar</span>';
-    form.append(lbl, inp, btn);
+    const inp = el('input'); inp.type='email'; inp.id='syncEmail'; inp.name='email'; inp.required = true; inp.placeholder='e-mail'; inp.autocomplete='username';
+    const lblP = el('label','sr','Senha'); lblP.htmlFor = 'syncPass';
+    const pw = el('input'); pw.type='password'; pw.id='syncPass'; pw.name='password'; pw.placeholder='senha'; pw.autocomplete='current-password';
+    const btn = el('button','btn tiny'); btn.type='submit'; btn.innerHTML = CLOUD_ICON + '<span>Entrar</span>';
+    const link = el('button','syncout','receber link por e-mail'); link.type='button';
+    form.append(lbl, inp, lblP, pw, btn, link);
+    const note = (msg, err)=>{ box.querySelector('.syncnote')?.remove(); box.appendChild(el('div','syncnote'+(err?' err':''), msg)); };
     form.onsubmit = async e => {
       e.preventDefault();
+      if(!pw.value){ note('Digite a senha — ou use "receber link por e-mail".', true); pw.focus(); return; }
       btn.disabled = true;
-      const { error } = await supa.auth.signInWithOtp({ email: inp.value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
+      const { error } = await supa.auth.signInWithPassword({ email: inp.value.trim(), password: pw.value });
       btn.disabled = false;
-      box.querySelector('.syncnote')?.remove();
-      box.appendChild(el('div','syncnote'+(error?' err':''), error ? 'Não deu: '+error.message : 'Pronto! Abra o link que chegou no seu e-mail — neste aparelho.'));
+      if(error) note(/invalid login/i.test(error.message)
+        ? 'E-mail ou senha errados. Ainda não tem senha? Toque em "receber link por e-mail", entre pelo link e crie a senha.'
+        : 'Não deu: '+error.message, true);
+    };
+    link.onclick = async ()=>{
+      if(!inp.checkValidity()){ note('Digite o e-mail primeiro.', true); inp.focus(); return; }
+      link.disabled = true;
+      const { error } = await supa.auth.signInWithOtp({ email: inp.value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
+      link.disabled = false;
+      note(error ? 'Não deu: '+error.message : 'Pronto! Abra o link que chegou no e-mail — neste aparelho.', !!error);
     };
     box.appendChild(form);
     if(cloudMsg) box.appendChild(el('div','syncnote', cloudMsg));
@@ -3976,7 +4032,12 @@ function renderSync(){
   const at = el('button','syncout','atalho do iPhone');
   at.type = 'button';
   at.onclick = openAtalho;
-  box.append(pill, at, out);
+  // quem entrou só pelo link ainda não tem senha: o botão chama atenção até criar
+  const temSenha = !!(cloudUser.user_metadata && cloudUser.user_metadata.tem_senha);
+  const sn = el('button','syncout'+(temSenha?'':' cta'), temSenha ? 'trocar senha' : 'criar senha');
+  sn.type = 'button';
+  sn.onclick = openSenha;
+  box.append(pill, sn, at, out);
 }
 
 function loadScript(src){ return new Promise((ok, err)=>{ const s=document.createElement('script'); s.src=src; s.onload=ok; s.onerror=err; document.head.appendChild(s); }); }
