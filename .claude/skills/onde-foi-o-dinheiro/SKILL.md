@@ -5,7 +5,7 @@ description: Ajudar o Arthur com o app "Onde foi o dinheiro" (arthurgalx.github.
 
 # Onde foi o dinheiro
 
-App de gastos pessoais do Arthur. É uma página só (`index.html`), publicada pelo GitHub Pages a partir da branch `main` do repositório `ArthurGalx/onde-foi-o-dinheiro`. Os dados ficam no navegador e são sincronizados com o Supabase depois do login (e-mail e senha, ou link por e-mail no primeiro acesso e quando esquecer a senha). O Arthur divide a mesma conta com o Muse, que vê os mesmos gastos. Não ficam no repositório.
+App de gastos pessoais do Arthur, que agora se chama **Grão** (o subtítulo continua "onde foi o dinheiro"). É uma página só (`index.html`), publicada pelo GitHub Pages a partir da branch `main` do repositório `ArthurGalx/onde-foi-o-dinheiro`. Os dados ficam no navegador e são sincronizados com o Supabase depois do login (e-mail e senha, ou link por e-mail no primeiro acesso e quando esquecer a senha). O Arthur divide a mesma conta com o Muse, que vê os mesmos gastos. Não ficam no repositório.
 
 Fale com ele em português, com frases curtas e sem jargão.
 
@@ -15,7 +15,7 @@ Fale com ele em português, com frases curtas e sem jargão.
 - **Arquivos aceitos:** fatura do C6 (`.xls`, com senha), extrato do C6 (`.xlsx`, com senha), extrato do Flash (`.csv`), CSV montado a partir de prints da fatura aberta e backup (`.json`).
 - **Provisórios:** gastos que ainda não vieram em arquivo oficial. Podem vir do atalho do Apple Pay, do botão "+ lançamento" ou dos prints da fatura. Quando a fatura ou o extrato oficial é importado, cada provisório com o mesmo valor, até 4 dias de diferença e a mesma parcela sai, e o oficial fica no lugar. Provisório com mais de 45 dias sem par vira aviso.
 - **Categorias:** listas `RULES` (gastos), `INCOME_RULES` (entradas) e `BRANDS` (junta o mesmo lugar escrito de jeitos diferentes, como `APPLE.COM/BILL` e `APPLECOMBILL`), todas no `index.html`. As cores de cada categoria ficam em `CAT_META`.
-- **Visual:** segue o design system "Marca pessoal - Arthur Galdino" (artifact `https://claude.ai/artifact/5BMRAmeRnij2cWJ72XKTxS`). Leia o `project/README.md` dele antes de mexer em cor ou fonte. As cores ficam nas variáveis CSS do começo do `index.html`. Texto sempre em `marinho` ou `chumbo`. O `azul-claro` é para blocos e nunca para texto. No máximo uma cor quente por peça. Sem degradê nem sombra forte.
+- **Visual:** segue o design system "Marca pessoal - Arthur Galdino" (artifact `https://claude.ai/artifact/5BMRAmeRnij2cWJ72XKTxS`). Leia o `project/README.md` dele antes de mexer em cor ou fonte. As cores ficam nas variáveis CSS do começo do `index.html`. Texto sempre em `marinho` ou `chumbo`. O `azul-claro` é para blocos e nunca para texto. No máximo uma cor quente por peça. Sem degradê nem sombra forte. Por cima disso vem um tema em pixel, parente do app Rumo dele: cantos em degrau feitos com `box-shadow` (variáveis `--px` e `--pxk`), nenhum canto arredondado, fonte Pixelify Sans nos títulos, abas e botões, e ícones do Pixelarticons gratuito (`ICONS`). Os números continuam em IBM Plex Mono, para ler fácil. Nas janelas, a barra do título (`.dhead`) fica presa no alto, para o X estar sempre à vista no celular.
 - **Supabase:** os arquivos `supabase*.sql` montam as tabelas e a função `registrar_gasto`, usada pelo atalho do iPhone. A GitHub Action `.github/workflows` faz uma consulta a cada 3 dias para o projeto gratuito não pausar.
 
 ## Lançar prints da fatura aberta

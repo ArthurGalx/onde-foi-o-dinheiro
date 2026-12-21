@@ -1,0 +1,15 @@
+{
+  "name": "Grão",
+  "short_name": "Grão",
+  "description": "Onde foi o dinheiro: gastos do cartão e da conta, por categoria.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F1EADB",
+  "theme_color": "#1F2A44",
+  "lang": "pt-BR",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
