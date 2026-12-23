@@ -534,6 +534,26 @@ tr:hover td.desc .fixdel,td.desc .fixdel:focus-visible,td.desc .fixdel.armed{opa
 .gfield{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .gfield input[type=text],.gfield input[type=date]{width:100%;min-height:44px}
 .gfield .moneybox input{width:100%;font-size:22px;padding:10px}
+.addgrp{display:inline-flex;gap:6px;align-items:center}
+.ptipos{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pReview{margin-top:14px}
+.prow{display:grid;grid-template-columns:28px 128px minmax(0,1fr) 104px 70px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.prow.head{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);border-bottom:2px solid var(--line)}
+.prow input[type=text],.prow input[type=date]{width:100%;min-height:38px;font-size:13.5px;padding:6px 8px}
+.prow input.pval{text-align:right;font-family:var(--f-mono)}
+.prow input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+.prow.off input:not([type=checkbox]){opacity:.45}
+.prow .pextra{font-size:12px;color:var(--ink-3)}
+.prow .pextra label{display:inline-flex;gap:4px;align-items:center}
+.pdup{font-size:11px;color:var(--warn);grid-column:3 / -1}
+.psum{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;margin-top:12px}
+.psum .num{font-weight:600}
+@media(max-width:640px){
+  .prow{grid-template-columns:26px minmax(0,1fr) 96px;grid-template-areas:"c d v" "c t x"}
+  .prow.head{display:none}
+  .prow > :nth-child(1){grid-area:c}.prow > :nth-child(2){grid-area:t}.prow > :nth-child(3){grid-area:d}.prow > :nth-child(4){grid-area:v}.prow > :nth-child(5){grid-area:x;text-align:right}
+  .pdup{grid-column:2 / -1}
+}
 .gcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .gcat{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 10px 6px 6px;font-size:13px;text-align:left;min-height:44px}
 .gcat .ico{width:32px;height:32px;border-radius:9px}
@@ -794,7 +814,7 @@ html:has(dialog[open]){overflow:hidden}
     </div>
     <div class="controls" id="monthBar">
       <div class="months" id="months"></div>
-      <button class="btn tiny addbtn" id="addGasto">+ lançamento</button>
+      <span class="addgrp"><button class="btn tiny ghost" id="addPrint">+ print</button><button class="btn tiny addbtn" id="addGasto">+ lançamento</button></span>
     </div>
 
     <div class="page" data-page="inicio">
@@ -1003,6 +1023,16 @@ html:has(dialog[open]){overflow:hidden}
     <p class="fnote" id="gNota">Entra como <b>provisório</b>: conta no orçamento agora e é trocado pelo lançamento da fatura quando você importar.</p>
     <div class="row" style="justify-content:flex-end"><span class="fnote" id="gMsg" style="color:var(--crit)"></span><button class="btn" type="submit">Salvar</button></div>
   </form>
+</dialog>
+<dialog class="dlg wide" id="printDlg" aria-labelledby="pTitle">
+  <div class="dhead"><h2 id="pTitle">Lançar por print</h2><button type="button" class="fixdel" id="pClose" aria-label="Fechar">×</button></div>
+  <div class="gtipos ptipos" role="radiogroup" aria-label="De onde é o print">
+    <button type="button" class="gtipo" data-ptipo="fatura" role="radio">Fatura do cartão</button>
+    <button type="button" class="gtipo" data-ptipo="conta" role="radio">Pix ou débito</button>
+  </div>
+  <p class="fnote" id="pAjuda"></p>
+  <div class="row"><button type="button" class="btn" id="pPick">Escolher prints</button><input type="file" id="pFile" accept="image/*" multiple class="hidden"><span class="fnote" id="pStatus" role="status"></span></div>
+  <div id="pReview"></div>
 </dialog>
 <dialog class="dlg wide" id="catDlg" aria-labelledby="cdTitle">
   <div class="dhead"><h2 id="cdTitle">Categoria</h2><button type="button" class="fixdel" id="cdClose" aria-label="Fechar">×</button></div>
@@ -1439,6 +1469,9 @@ function autoCategory(raw, isIncome, source){
   const company = /\b(LTDA|\bME\b|EIRELI|\bSA\b|S\/A|COMERCIO|SERVICOS|LOJA|EXEMPLO|EMPRESA|ASSOCIACAO|INDUSTRIA|DISTRIBUIDORA)\b/;
   // só Pix: no cartão, nome de três palavras costuma ser loja ("LOJASMEL SHOP BOULEVAR")
   if(/^PIX ENVIADO/.test(s) && /^[A-Z][A-Z ]+$/.test(s) && s.split(' ').length>=3 && !company.test(s)) return ['Pix para pessoas','Amigos e rachar conta'];
+  // print do extrato: o nome vem primeiro e o "Pix enviado" depois, e o app mostra nome e sobrenome
+  const nome = s.replace(/ PIX ENVIADO$/,'');
+  if(source==='printconta' && nome !== s && /^[A-Z][A-Z ]+$/.test(nome) && nome.split(' ').length>=2 && !company.test(nome)) return ['Pix para pessoas','Amigos e rachar conta'];
   return [UNSET, ''];
 }
 
@@ -3310,7 +3343,7 @@ function renderTable(list){
     ds.appendChild(m);
     ds.appendChild(el('span','raw', t.raw + (t.parcela && t.parcela!=='Única' ? ' · '+t.parcela : '') + (t.note ? ' · '+t.note : '')));
     if(isShifted(t)) m.appendChild(el('span','shift','conta de '+monthLabel(mOf(t))));
-    if(t.prov) m.appendChild(el('span','shift prov', t.source==='applepay' ? 'Apple Pay · provisório' : t.source==='print' ? 'fatura aberta · provisório' : 'provisório'));
+    if(t.prov) m.appendChild(el('span','shift prov', t.source==='applepay' ? 'Apple Pay · provisório' : t.source==='print' ? 'fatura aberta · provisório' : t.source==='printconta' ? 'print da conta · provisório' : 'provisório'));
     // provisório sai com um toque; lançamento de arquivo pede confirmação — e não volta ao reimportar
     const del = el('button','fixdel','×');
     del.title = t.prov ? 'apagar este provisório' : 'apagar este lançamento (ex.: duplicado)';
@@ -3726,7 +3759,7 @@ function reconcileProvisional(){
   const prov = TX.filter(t=>t.prov);
   if(!prov.length) return 0;
   // quem vale mais: oficial (fatura/extrato) > print da fatura aberta > Apple Pay e "+ gasto"
-  const rank = t => !t.prov ? 2 : t.source==='print' ? 1 : 0;
+  const rank = t => !t.prov ? 2 : (t.source==='print' || t.source==='printconta') ? 1 : 0;
   const used = new Set(), gone = new Set();
   for(const p of prov){
     let best = null, bestScore = -Infinity;
@@ -3735,6 +3768,8 @@ function reconcileProvisional(){
       if(Math.sign(o.amount) !== Math.sign(p.amount) || rank(o) <= rank(p) || gone.has(o.id)) continue;
       // print é da fatura do cartão: só casa com a fatura, e parcela 2/2 não é a 1/2 do mês passado
       if(p.source==='print' && (o.source!=='fatura' || parcOf(p) !== parcOf(o))) continue;
+      // print do Pix/débito é da conta: só casa com o extrato
+      if(p.source==='printconta' && o.source!=='extrato') continue;
       // receita prevista à mão é dinheiro esperado no banco — crédito no vale (Flash) não é ela
       if(p.amount < 0 && o.source==='flash') continue;
       if(used.has(o.id) || Math.abs(o.amount-p.amount) > 0.01) continue;
@@ -3858,6 +3893,249 @@ async function pullInbox(){
   const { error: delErr } = await supa.from('entrada').delete().in('id', data.map(r=>r.id));
   if(delErr) console.error(delErr);
 }
+
+/* ============================ lançar por print ============================
+   Lê prints da fatura aberta ou do extrato (Pix/débito) com OCR dentro do navegador:
+   a imagem não sai do aparelho. O Tesseract só é baixado na primeira vez que alguém
+   usa. Antes de salvar, tudo aparece numa lista para conferir e corrigir. */
+const OCR_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const OCR_LANG = 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/por@1.0.0/4.0.0_best_int';
+let ocrWorker = null, printTipo = 'fatura', printItems = [], printTotal = null, printFatura = null;
+async function ocrGet(){
+  if(ocrWorker) return ocrWorker;
+  if(!window.Tesseract) await loadScript(OCR_JS);
+  ocrWorker = await Tesseract.createWorker('por', 1, { langPath: OCR_LANG });
+  // modo "texto solto": lê cada palavra com a posição; as linhas são remontadas aqui
+  await ocrWorker.setParameters({ tessedit_pageseg_mode: '11' });
+  return ocrWorker;
+}
+// print escuro vira texto preto no branco, com contraste forte: o OCR erra bem menos
+async function ocrPrep(file){
+  const img = await createImageBitmap(file);
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+  let soma = 0; for(let i=0;i<px.length;i+=16) soma += px[i]*.299 + px[i+1]*.587 + px[i+2]*.114;
+  const escuro = soma / (px.length/16) < 128;
+  for(let i=0;i<px.length;i+=4){
+    let v = px[i]*.299 + px[i+1]*.587 + px[i+2]*.114;
+    if(escuro) v = 255 - v;
+    v = v < 160 ? 0 : 255;
+    px[i] = px[i+1] = px[i+2] = v;
+  }
+  g.putImageData(d, 0, 0);
+  return { canvas: c, width: c.width };
+}
+// palavras com posição -> linhas da tela, cada uma com o lado esquerdo (texto) e o direito (valor)
+function printRows(words, W){
+  const ws = words.filter(w=>w.text && w.text.trim()).map(w=>({ t:w.text.trim(), x0:w.bbox.x0, cy:(w.bbox.y0+w.bbox.y1)/2, h:w.bbox.y1-w.bbox.y0 }));
+  ws.sort((a,b)=>a.cy-b.cy);
+  const rows = [];
+  for(const w of ws){
+    const r = rows.find(r=>Math.abs(r.cy-w.cy) < Math.max(r.h, w.h)*0.55);
+    if(r){ r.ws.push(w); r.cy = (r.cy*(r.ws.length-1)+w.cy)/r.ws.length; r.h = Math.max(r.h, w.h); }
+    else rows.push({ cy:w.cy, h:w.h, ws:[w] });
+  }
+  rows.sort((a,b)=>a.cy-b.cy);
+  return rows.map(r=>{
+    r.ws.sort((a,b)=>a.x0-b.x0);
+    const left = [], right = [];
+    for(const w of r.ws) ((w.x0 > W*0.55 && /\d|R\$/.test(w.t)) || (right.length && w.x0 > W*0.55) ? right : left).push(w.t);
+    return { left: left.join(' ').trim(), right: right.join(' ').trim(), x0: r.ws[0].x0, x1: r.ws[r.ws.length-1].x0 };
+  });
+}
+const P_AMT = /([-+−])?\s*R\$\s*([\d.]+,\d{2})/;
+const P_MES = {janeiro:1,fevereiro:2,marco:3,abril:4,maio:5,junho:6,julho:7,agosto:8,setembro:9,outubro:10,novembro:11,dezembro:12,
+               jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
+// rótulos genéricos do extrato: o nome de verdade vem na linha de baixo
+const P_GENERICO = /^(pix (enviado|recebido)|transferencia (enviada|recebida)|ted (enviada|recebida)|compra (no )?(debito|cartao)|debito de cartao|pagamento|compra|pix)$/;
+function printParse(rows, tipo, hoje){
+  const items = []; let dia = null, total = null, fatura = null;
+  const dmy = (d, m, y)=>{
+    if(!y){ y = hoje.getFullYear(); if(new Date(y, m-1, d) > new Date(hoje.getTime()+2*864e5)) y--; }
+    else if(y < 100) y += 2000;
+    return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  };
+  for(let i=0;i<rows.length;i++){
+    const L = rows[i].left, R = rows[i].right, all = (L+' '+R).trim();
+    const n = deaccent(all).toLowerCase().replace(/\s+/g,' ').trim();
+    const nl = deaccent(L).toLowerCase().trim();
+    let m;
+    // mês da fatura: "Janeiro 27" no alto da tela
+    if(!fatura && (m = /\b(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) (\d{2})\b/.exec(n)) && i < 8) fatura = (2000 + +m[2])+'-'+String(P_MES[m[1]]).padStart(2,'0');
+    if(/^valor$/.test(n)){ const nx = rows[i+1], a = nx && P_AMT.exec(nx.left+' '+nx.right); if(a){ total = parseBRL(a[2]); i++; } continue; }
+    if(/vence em|subtotal|cartao virtual|antecipar|fatura do cart|saldo|^extrato/.test(n)) continue;
+    // linhas de data: 07/12, 07/12/2026, "20 de dezembro", "20 dez", hoje, ontem
+    if((m = /^(\d{2})\/(\d{2})(?:\/(\d{2,4}))?$/.exec(nl)) && !P_AMT.test(R)){ dia = dmy(+m[1], +m[2], m[3] && +m[3]); continue; }
+    if((m = /^(?:[a-z]+,? )?(\d{1,2}) (?:de )?([a-z]{3,9})\.?(?: (?:de )?(\d{4}))?$/.exec(nl)) && P_MES[m[2]] && !P_AMT.test(R)){ dia = dmy(+m[1], P_MES[m[2]], m[3] && +m[3]); continue; }
+    if(/^hoje\b/.test(nl) && !P_AMT.test(R)){ dia = iso(hoje); continue; }
+    if(/^ontem\b/.test(nl) && !P_AMT.test(R)){ dia = iso(new Date(hoje.getTime()-864e5)); continue; }
+    const parc = /parcela (\d+) de (\d+)/.exec(n) || /\b(\d+) ?de ?(\d+)\b/.exec(/cartao final|parcela/.test(n) ? n : '');
+    if(/cartao final|^parcela/.test(n)){ if(parc && items.length) items[items.length-1].parcela = parc[1]+'/'+parc[2]; continue; }
+    const a = P_AMT.exec(R) || P_AMT.exec(all);
+    let desc = L.replace(P_AMT,'').replace(/[-+−]?\s*R\$\s*$/,'').replace(/"/g,'*').trim();
+    if(!a || !dia) continue;
+    // no extrato o valor fica no meio do bloco: o tipo vem na linha de cima e o nome na de baixo
+    const livre = r => r && r.left && !P_AMT.test(r.left+' '+r.right) && !/^(\d{2}\/\d{2}|hoje|ontem|\d{1,2} (de )?[a-z]{3,})/.test(deaccent(r.left).toLowerCase());
+    if(!desc){
+      const pr = i > 0 && !rows[i-1].usado && livre(rows[i-1]) ? rows[i-1].left : '';
+      const nx = livre(rows[i+1]) ? rows[i+1].left : '';
+      desc = [pr, nx].filter(Boolean).join(' · ');
+      if(nx){ rows[i+1].usado = true; i++; }
+    }
+    desc = desc.replace(/"/g,'*').trim();
+    if(!desc) continue;
+    const it = { date: dia, desc, valor: parseBRL(a[2]), parcela: parc ? parc[1]+'/'+parc[2] : '', entrada: false, metodo: tipo==='fatura' ? 'Crédito' : 'Conta' };
+    if(tipo === 'conta'){
+      const nd = deaccent(desc).toLowerCase();
+      // "Pix enviado" sozinho não diz nada: junta o nome que vem logo abaixo
+      const nx = rows[i+1];
+      if(P_GENERICO.test(nd) && nx && !nx.usado && nx.left && !P_AMT.test(nx.left+' '+nx.right)){ it.desc = desc+' · '+nx.left; nx.usado = true; i++; }
+      it.entrada = a[1]==='+' || /recebid|entrada|deposito|estorno|reembolso/.test(nd);
+      it.metodo = /pix/.test(nd) ? 'Pix' : /debito|compra/.test(nd) ? 'Débito' : 'Conta';
+    }
+    items.push(it);
+  }
+  return { items, total, fatura };
+}
+// o mesmo lançamento aparece em dois prints quando a tela rola: fica a maior contagem de um print só
+function printMerge(lists){
+  const max = new Map(), first = new Map();
+  for(const list of lists){
+    const cont = new Map();
+    for(const it of list){
+      const k = [it.date, it.valor.toFixed(2), it.parcela, it.entrada].join('|');
+      const n = (cont.get(k)||0) + 1; cont.set(k, n);
+      if(n > (max.get(k)||0)){ max.set(k, n); first.set(k+'#'+n, it); }
+    }
+  }
+  return Array.from(first.values()).sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0);
+}
+function printKey(it, n){ return [printTipo==='fatura'?'PF':'PC', it.date, it.valor.toFixed(2), it.parcela, it.entrada?'E':'S'].join('|')+'#'+n; }
+const P_AJUDA = {
+  fatura: 'Prints da tela <b>Fatura do cartão</b> do app do banco. Pode mandar vários de uma vez, rolando a lista: o que aparece em dois prints conta uma vez só. Os gastos entram como <b>provisórios</b> e são trocados pelos da fatura quando você importar o arquivo dela.',
+  conta: 'Prints do <b>extrato</b> com Pix e compras no débito. Confira se entrou ou saiu dinheiro em cada linha. Os gastos entram como <b>provisórios</b> e são trocados pelos do extrato quando você importar o arquivo dele.'
+};
+function setPrintTipo(t){
+  printTipo = t;
+  $('#printDlg').querySelectorAll('[data-ptipo]').forEach(b=>b.setAttribute('aria-checked', String(b.dataset.ptipo===t)));
+  $('#pAjuda').innerHTML = P_AJUDA[t];
+  if(printItems.length){ printItems = []; $('#pReview').innerHTML = ''; $('#pStatus').textContent = 'Tipo trocado: escolha os prints de novo.'; }
+}
+function openPrint(){
+  const dlg = $('#printDlg');
+  printItems = []; printTotal = null; printFatura = null;
+  $('#pReview').innerHTML = ''; $('#pStatus').textContent = '';
+  dlg.querySelectorAll('[data-ptipo]').forEach(b=> b.onclick = ()=> setPrintTipo(b.dataset.ptipo));
+  setPrintTipo(printTipo);
+  $('#pClose').onclick = ()=> dlg.close();
+  $('#pPick').onclick = ()=> $('#pFile').click();
+  $('#pFile').onchange = e => { const fs = Array.from(e.target.files||[]); e.target.value = ''; if(fs.length) readPrints(fs); };
+  dlg.showModal();
+}
+async function readPrints(files){
+  const st = $('#pStatus'), pick = $('#pPick');
+  pick.disabled = true;
+  try{
+    st.textContent = ocrWorker ? 'Lendo…' : 'Preparando o leitor (só na primeira vez, uns segundos)…';
+    const w = await ocrGet();
+    const listas = []; printTotal = null; printFatura = null;
+    for(let i=0;i<files.length;i++){
+      st.textContent = 'Lendo print '+(i+1)+' de '+files.length+'…';
+      const { canvas, width } = await ocrPrep(files[i]);
+      const { data } = await w.recognize(canvas);
+      const r = printParse(printRows(data.words||[], width), printTipo, new Date());
+      listas.push(r.items);
+      if(r.total != null) printTotal = r.total;
+      if(r.fatura) printFatura = r.fatura;
+    }
+    printItems = printMerge(listas).map(it=>({ ...it, on: true }));
+    // já está no app (mesma data e valor, do mesmo lado)? fica desmarcado para não duplicar
+    const ja = new Map();
+    for(const t of TX){
+      const credito = t.method==='Crédito';
+      if((printTipo==='fatura') !== credito) continue;
+      const k = t.date+'|'+Math.abs(t.amount).toFixed(2); ja.set(k, (ja.get(k)||0)+1);
+    }
+    for(const it of printItems){
+      const k = it.date+'|'+it.valor.toFixed(2);
+      if(ja.get(k) > 0){ ja.set(k, ja.get(k)-1); it.on = false; it.dup = true; }
+    }
+    st.textContent = printItems.length ? 'Achei '+printItems.length+' lançamento'+(printItems.length>1?'s':'')+'. Confira antes de salvar.' : 'Não achei lançamentos nesses prints. Eles mostram data, nome e valor?';
+    renderPrintReview();
+  }catch(e){
+    console.error(e);
+    st.textContent = 'Não consegui ler os prints: '+(e && e.message || e)+'. Confira a internet e tente de novo.';
+  }finally{ pick.disabled = false; }
+}
+function renderPrintReview(){
+  const box = $('#pReview'); box.innerHTML = '';
+  if(!printItems.length) return;
+  const head = el('div','prow head');
+  ['', 'data', 'descrição', 'valor', printTipo==='fatura' ? 'parcela' : 'entrada?'].forEach(t=> head.appendChild(el('span', null, t)));
+  box.appendChild(head);
+  const sumEl = el('span','num');
+  const resumo = ()=>{
+    const on = printItems.filter(x=>x.on);
+    const s = on.reduce((a,x)=> a + (x.entrada ? -x.valor : x.valor), 0);
+    sumEl.textContent = on.length+' marcado'+(on.length!==1?'s':'')+' · '+brl(s);
+  };
+  printItems.forEach(it=>{
+    const row = el('div','prow'+(it.on?'':' off'));
+    const ck = el('input'); ck.type='checkbox'; ck.checked = it.on; ck.setAttribute('aria-label','incluir');
+    ck.onchange = ()=>{ it.on = ck.checked; row.classList.toggle('off', !it.on); resumo(); };
+    const dt = el('input'); dt.type='date'; dt.value = it.date; dt.onchange = ()=>{ if(dt.value) it.date = dt.value; };
+    const ds = el('input'); ds.type='text'; ds.value = it.desc; ds.setAttribute('aria-label','descrição'); ds.oninput = ()=>{ it.desc = ds.value; };
+    const vl = el('input'); vl.type='text'; vl.className='pval'; vl.inputMode='decimal'; vl.setAttribute('aria-label','valor');
+    vl.value = it.valor.toLocaleString('pt-BR',{minimumFractionDigits:2});
+    vl.onchange = ()=>{ const v = parseBRL(vl.value); if(isFinite(v) && v>0){ it.valor = v; resumo(); } else vl.value = it.valor.toLocaleString('pt-BR',{minimumFractionDigits:2}); };
+    const ex = el('span','pextra');
+    if(printTipo==='fatura') ex.textContent = it.parcela ? it.parcela : 'à vista';
+    else { const lb = el('label'); const c2 = el('input'); c2.type='checkbox'; c2.checked = it.entrada; c2.onchange = ()=>{ it.entrada = c2.checked; resumo(); }; lb.append(c2, document.createTextNode('entrou')); ex.appendChild(lb); }
+    row.append(ck, dt, ds, vl, ex);
+    if(it.dup) row.appendChild(el('span','pdup','Parece que já está no app (mesma data e valor). Marque se for outro gasto.'));
+    box.appendChild(row);
+  });
+  const sum = el('div','psum');
+  const info = el('span','fnote');
+  info.append(sumEl);
+  if(printTipo==='fatura' && printTotal != null) info.append(document.createTextNode(' · total da fatura no print: '+brl(printTotal)));
+  const save = el('button','btn','Salvar lançamentos'); save.type='button';
+  save.onclick = savePrints;
+  sum.append(info, save);
+  box.appendChild(sum);
+  resumo();
+}
+function savePrints(){
+  const on = printItems.filter(x=>x.on && x.desc.trim() && x.valor > 0);
+  if(!on.length){ $('#pStatus').textContent = 'Nada marcado para salvar.'; return; }
+  if(DEMO){ DEMO=false; TX=LS.get(K.tx, []); curMonth=null; }
+  const have = new Set(TX.map(t=>t.id)), cont = new Map();
+  let n = 0;
+  for(const it of on){
+    const k0 = printKey(it, 0).replace(/#0$/,''); const c = (cont.get(k0)||0); cont.set(k0, c+1);
+    const id = 'q'+hash(printKey(it, c));
+    if(have.has(id) || DELETED.has(id)) continue;
+    // parcela 2/3 em diante é cobrada no mês da fatura, não no da compra
+    const pm = /^(\d+)\/(\d+)$/.exec(it.parcela||'');
+    const month = pm && +pm[1] > 1 && printFatura ? printFatura : it.date.slice(0,7);
+    const amount = it.entrada ? -it.valor : it.valor;
+    // "Pix enviado · Maria": como no extrato importado, o nome é o lugar e o tipo vira detalhe
+    const partes = it.desc.split(' · ');
+    const generico = partes.length > 1 && P_GENERICO.test(deaccent(partes[0]).toLowerCase().trim());
+    const t = mkTx({ id, date: it.date, month, raw: generico ? partes.slice(1).join(' · ').trim() : it.desc.trim(), detail: generico ? partes[0] : '', amount,
+                     source: printTipo==='fatura' ? 'print' : 'printconta', method: it.metodo,
+                     parcela: it.parcela, isIncome: amount < 0 });
+    t.prov = true;
+    TX.push(t); have.add(id); n++;
+  }
+  TX.sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0);
+  const conc = reconcileProvisional();
+  save(); render();
+  $('#printDlg').close();
+  setStatus(n ? n+' lançamento'+(n>1?'s':'')+' do print salvo'+(n>1?'s':'')+(conc ? ' · '+conc+' trocado'+(conc>1?'s':'')+' pelo oficial' : '') : 'Nada novo: esses lançamentos já estavam aqui.', 'ok');
+}
+$('#addPrint').onclick = openPrint;
 
 function openSenha(){
   const dlg = $('#senhaDlg');
