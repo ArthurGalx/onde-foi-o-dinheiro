@@ -978,6 +978,20 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
 .objmsg.warn{background:var(--warn-soft);color:var(--warn)}
 .objmsg.neg{background:var(--crit-soft);color:var(--crit)}
 .objaj{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface-2);padding:10px 12px;margin:4px 0 8px;font-size:13px;color:var(--ink-2)}
+
+/* gráfico do orçamento: números do dia tocado */
+.bcread{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;min-height:42px;margin:0 0 10px;padding:8px 10px;background:var(--surface-2);font-size:12.5px;color:var(--ink-2)}
+.bcread b{flex-basis:100%;font:600 11px var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.bcread .ri{display:inline-flex;align-items:center;gap:5px}
+.bcread strong{font:600 13px var(--f-mono);color:var(--ink)}
+.bcread i{display:inline-block;width:12px;height:3px}
+.bcread i.g{background:var(--bar);height:4px}
+.bcread i.o{background:repeating-linear-gradient(90deg,var(--ink-2) 0 4px,transparent 4px 6px)}
+.bcread i.pc{background:repeating-linear-gradient(90deg,var(--crit) 0 4px,transparent 4px 6px)}
+.bcread i.pp{background:repeating-linear-gradient(90deg,var(--pos) 0 4px,transparent 4px 6px)}
+.bcread i.pv{background:var(--line-strong)}
+.bcsvg{cursor:crosshair;user-select:none;-webkit-user-select:none}
+.bcsel{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink-3);pointer-events:none}
 </style>
 
 <div class="wrap">
@@ -3032,6 +3046,27 @@ function renderBudgetChart(o){
   // rótulos em HTML, para a fonte não esticar com o gráfico
   if(plan>0){ const lb = el('span','bclab', 'limite '+reais(plan)); lb.style.top = (Y(plan)/H*100)+'%'; ch.appendChild(lb); }
   if(live && last < days){ const lt = el('span','bctoday', 'hoje'); lt.style.left = (X(last)/W*100)+'%'; ch.appendChild(lt); }
+  // tocar ou arrastar no gráfico mostra os números daquele dia
+  const sel = el('div','bcsel hidden'); ch.appendChild(sel);
+  const read = el('div','bcread');
+  const ml = (m||'').split('-')[1];
+  const valorEm = d => d <= last ? cum[d] : (live ? cum[last] + (proj-cum[last])*(d-last)/Math.max(1, days-last) : cum[days]);
+  const mostrar = d => {
+    read.innerHTML = '';
+    const futuro = d > last;
+    read.appendChild(el('b', null, 'dia '+d+'/'+ml+(futuro ? ' · previsão' : '')));
+    const item = (cls, rot, v) => { const k = el('span','ri'); k.append(el('i',cls), document.createTextNode(rot+' '), el('strong',null, reais(v))); read.appendChild(k); };
+    item(futuro ? (proj>plan?'pc':'pp') : 'g', futuro ? 'previsto' : 'gasto', valorEm(d));
+    if(plan>0){ const sobra = plan - valorEm(d); item('o', sobra>=0 ? 'sobra do limite' : 'acima do limite', Math.abs(sobra)); }
+    if(prev) item('pv', monthName(prevM), prev[d]);
+    sel.classList.remove('hidden'); sel.style.left = (X(d-0.5)/W*100)+'%';
+  };
+  const dDe = ev => { const r = ch.getBoundingClientRect(); const fx = Math.min(1, Math.max(0, (ev.clientX - r.left)/r.width)); return Math.max(1, Math.min(days, Math.floor(fx*days) + 1)); };
+  ch.addEventListener('pointerdown', ev => { ch.setPointerCapture(ev.pointerId); mostrar(dDe(ev)); });
+  ch.addEventListener('pointermove', ev => { if(ev.buttons || ev.pointerType==='mouse') mostrar(dDe(ev)); });
+  ch.style.touchAction = 'pan-y';
+  mostrar(last);
+  bs.appendChild(read);
   bs.appendChild(ch);
   const ax = el('div','bcaxis'); ax.append(el('span',null,'dia 1'), el('span',null,'dia '+days)); bs.appendChild(ax);
 
@@ -3985,7 +4020,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-23b';
+const APP_VERSAO = '2026-12-23c';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
