@@ -939,6 +939,20 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
   body.fab-open .controls .addgrp .btn{min-height:46px;font-size:15px;padding:0 18px}
   body.fab-open .controls .addgrp .btn.ghost{background:var(--surface)}
 }
+
+/* orçamento: fixos x dia a dia */
+.bcfix{display:flex;align-items:baseline;gap:10px;padding:10px 0;margin:-4px 0 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:13.5px}
+.bcfix .bcfv{font:600 13.5px var(--f-mono);flex:1}
+.bcfix .bcfs{color:var(--pos);font-weight:600;font-size:12.5px}
+.bcfix .bcfs.neg{color:var(--crit)}
+.bgroup{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:18px 0 0;padding-top:4px}
+.bgroup:first-child{margin-top:0}
+.bgt{font:600 16px var(--hf)}
+.bgv{font:600 13px var(--f-mono);color:var(--ink-2)}
+.bgn{font-size:12.5px;color:var(--ink-3);margin:2px 0 6px}
+.btipo{all:unset;cursor:pointer;font-size:12px;color:var(--ink-3);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.btipo:hover{color:var(--ink)}
+.btipo:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
 </style>
 
 <div class="wrap">
@@ -2702,6 +2716,10 @@ function saveBudget(){ if(!DEMO) LS.set(K.budget, BUDGET); }
    Limite null = "usar a sugestão" (é assim que "voltar às sugestões" sincroniza). */
 const nowIso = () => new Date().toISOString();
 function ensureBudget(){ BUDGET = BUDGET || {limits:{}, meta:null}; BUDGET.limits = BUDGET.limits || {}; BUDGET.at = BUDGET.at || {}; return BUDGET; }
+const TIPO = 'tipo:';
+function isFixo(cat){ const o = BUDGET && BUDGET.limits && BUDGET.limits[TIPO+cat]; return o ? o==='fixo' : FIXED_CATS.includes(cat); }
+function setFixo(cat, fixo){ ensureBudget(); const k = TIPO+cat; BUDGET.limits[k] = fixo===FIXED_CATS.includes(cat) ? null : (fixo ? 'fixo' : 'var'); BUDGET.at[k] = nowIso(); saveBudget(); }
+const isLimitKey = k => !k.startsWith(TIPO);
 function setLimit(cat, v){ ensureBudget(); BUDGET.limits[cat] = v; BUDGET.at[cat] = nowIso(); saveBudget(); }
 function setMeta(v){ ensureBudget(); BUDGET.meta = v; BUDGET.metaAt = nowIso(); saveBudget(); }
 function mergeBudget(a, b){
@@ -2842,11 +2860,11 @@ function suggestedLimits(m){
   return { limits, receita: median(ref.map(mm=>totals(txOfMonth(mm)).receita)), ref };
 }
 
-function cumByDay(list, m, days){
+function cumByDay(list, m, days, only){
   // quanto já tinha saído no fim de cada dia (índice 0 = antes do dia 1)
   const v = new Array(days+1).fill(0);
   for(const t of list){
-    if(!isExpense(t)) continue;
+    if(!isExpense(t) || (only && !only(t))) continue;
     let d = t.date.slice(0,7)===m ? +t.date.slice(8) : (t.date < m ? 1 : days);
     d = Math.max(1, Math.min(days, d));
     v[d] += t.amount;
@@ -2855,12 +2873,12 @@ function cumByDay(list, m, days){
   return v;
 }
 function renderBudgetChart(o){
-  const {m, days, day, live, plan, spent, proj, remaining, left, list} = o;
+  const {m, days, day, live, plan, spent, proj, remaining, left, list, only, fix} = o;
   const bs = $('#bSum'); bs.innerHTML = ''; bs.className = 'bchart panel big';
   // o número que importa
   const head = el('div','bchead');
   const hl = el('div');
-  hl.appendChild(el('div','eyebrow', remaining>=0 ? (live ? 'ainda dá para gastar' : 'sobrou do orçamento') : 'passou do orçamento'));
+  hl.appendChild(el('div','eyebrow', remaining>=0 ? (live ? 'livre no dia a dia' : 'sobrou no dia a dia') : 'passou no dia a dia'));
   const v = el('div','bcv '+(remaining>=0?'pos':'neg'), reais(Math.abs(remaining)));
   hl.appendChild(v);
   hl.appendChild(el('div','bcd', live && remaining>0 ? 'uns '+reais(remaining/left)+' por dia até o dia '+days
@@ -2872,15 +2890,22 @@ function renderBudgetChart(o){
     head.appendChild(hr);
   }
   bs.appendChild(head);
+  if(fix && (fix.plan>0 || fix.spent>0)){
+    const fl = el('div','bcfix');
+    const falta = Math.max(0, fix.plan - fix.spent);
+    fl.append(el('span','eyebrow','fixos'), el('span','bcfv', reais(fix.spent)+' de '+reais(fix.plan)),
+      el('span','bcfs'+(fix.spent>fix.plan*1.05?' neg':''), fix.spent>fix.plan*1.05 ? reais(fix.spent-fix.plan)+' acima' : falta<1 || fix.spent>=fix.plan*0.95 ? 'pagos' : (live ? 'faltam '+reais(falta) : reais(falta)+' abaixo')));
+    bs.appendChild(fl);
+  }
 
-  // gráfico
-  const cum = cumByDay(list, m, days);
+  // gráfico do dia a dia
+  const cum = cumByDay(list, m, days, only);
   const ms = months();
   const prevM = ms[ms.indexOf(m)+1];
   let prev = null;
   if(prevM){
     const [py,pm] = prevM.split('-').map(Number); const pd = new Date(py, pm, 0).getDate();
-    const pc = cumByDay(txOfMonth(prevM), prevM, pd);
+    const pc = cumByDay(txOfMonth(prevM), prevM, pd, only);
     prev = Array.from({length:days+1}, (_,d)=> pc[Math.min(d, pd)]);
   }
   const last = live ? day : days;
@@ -2908,16 +2933,16 @@ function renderBudgetChart(o){
   svg += '</svg>';
   const ch = el('div','bcsvg'); ch.innerHTML = svg;
   // rótulos em HTML, para a fonte não esticar com o gráfico
-  if(plan>0){ const lb = el('span','bclab', 'orçamento '+reais(plan)); lb.style.top = (Y(plan)/H*100)+'%'; ch.appendChild(lb); }
+  if(plan>0){ const lb = el('span','bclab', 'limite '+reais(plan)); lb.style.top = (Y(plan)/H*100)+'%'; ch.appendChild(lb); }
   if(live && last < days){ const lt = el('span','bctoday', 'hoje'); lt.style.left = (X(last)/W*100)+'%'; ch.appendChild(lt); }
   bs.appendChild(ch);
   const ax = el('div','bcaxis'); ax.append(el('span',null,'dia 1'), el('span',null,'dia '+days)); bs.appendChild(ax);
 
   const lg = el('div','bclegend');
   const key = (cls, txt) => { const k = el('span','k'); k.append(el('i',cls), document.createTextNode(txt)); lg.appendChild(k); };
-  key('g', 'gasto '+reais(spent));
+  key('g', 'gasto no dia a dia');
   if(live && last < days) key(over?'pc':'pp', 'previsão');
-  key('o', 'orçamento');
+  key('o', 'limite do dia a dia');
   if(prev) key('pv', monthName(prevM));
   bs.appendChild(lg);
 }
@@ -2939,14 +2964,14 @@ function renderBudget(){
   const list = txOfMonth(m);
   const spentBy = new Map(spendCats(list).map(c=>[c.cat, c.total]));
 
-  const names = new Set([...Object.keys(sug.limits), ...Object.keys(BUDGET.limits), ...spentBy.keys()]);
+  const names = new Set([...Object.keys(sug.limits), ...Object.keys(BUDGET.limits).filter(isLimitKey), ...spentBy.keys()]);
   names.delete(UNSET);
   const SEV = {over:0, warn:1, ok:2, paid:3, free:4};
   const rows = Array.from(names).map(cat=>{
     const custom = BUDGET.limits[cat] != null;
     const limit = custom ? BUDGET.limits[cat] : (sug.limits[cat]||0);
     const spent = spentBy.get(cat)||0;
-    const fixo = FIXED_CATS.includes(cat);
+    const fixo = isFixo(cat);
     const r = limit>0 ? spent/limit : (spent>0 ? 2 : 0);
     // sem histórico não há limite sugerido: não dá para "estourar" um limite que ninguém definiu
     const st = limit<=0 ? 'free' : fixo && r>=0.9 && r<=1.05 ? 'paid' : r>1 ? 'over' : r>=0.8 ? 'warn' : 'ok';
@@ -2957,11 +2982,16 @@ function renderBudget(){
   const plan = rows.reduce((s,x)=>s+x.limit, 0);
   const spent = rows.reduce((s,x)=>s+x.spent, 0) + unset;
   const remaining = plan - spent;
+  // o que depende de você no mês é o dia a dia; os fixos (aluguel, assinaturas) só precisam ser pagos
+  const fixRows = rows.filter(x=>x.fixo), varRows = rows.filter(x=>!x.fixo);
+  const sum = (a, k) => a.reduce((s,x)=>s+x[k], 0);
+  const fix = {plan: sum(fixRows,'limit'), spent: sum(fixRows,'spent')};
+  const vari = {plan: sum(varRows,'limit'), spent: sum(varRows,'spent') + unset};
   /* Previsão: o que já foi + o que falta das contas fixas + o seu gasto variável típico
      por dia (mediana dos meses de referência) nos dias que faltam. Multiplicar o gasto
      até hoje pelo mês inteiro transformava uma compra grande do dia 4 em três. */
   const dim = mm => { const [yy,mo] = mm.split('-').map(Number); return new Date(yy, mo, 0).getDate(); };
-  const daily = median(sug.ref.map(mm=> spendCats(txOfMonth(mm)).filter(c=>!FIXED_CATS.includes(c.cat)).reduce((a,c)=>a+c.total,0) / dim(mm)));
+  const daily = median(sug.ref.map(mm=> spendCats(txOfMonth(mm)).filter(c=>!isFixo(c.cat)).reduce((a,c)=>a+c.total,0) / dim(mm)));
   const fixedLeft = rows.filter(x=>x.fixo).reduce((a,x)=> a + Math.max(0, x.limit - x.spent), 0);
   const proj = !live ? spent
     : daily > 0 ? spent + fixedLeft + daily * (days - day)
@@ -2980,7 +3010,8 @@ function renderBudget(){
   $('#bRef').textContent = sug.ref.length ? 'limites sugeridos pela mediana de '+sug.ref.map(monthLabel).join(', ')+' — mude o que quiser' : 'defina os limites que quiser';
 
   // gasto acumulado dia a dia contra o orçamento, com a previsão até o fim do mês
-  renderBudgetChart({m, days, day, live, plan, spent, proj, remaining, left, list});
+  const varProj = !live ? vari.spent : daily > 0 ? vari.spent + daily*(days-day) : vari.spent/pace;
+  renderBudgetChart({m, days, day, live, plan: vari.plan, spent: vari.spent, proj: varProj, remaining: vari.plan - vari.spent, left, list, only: t=>!isFixo(effective(t).cat), fix});
 
   // destaque
   const hero = $('#bHero'); hero.innerHTML='';
@@ -3067,13 +3098,23 @@ function renderBudget(){
   // linhas por categoria
   const listBox = $('#budget'); listBox.innerHTML='';
   const STATUS = {over:['Estourou','over'], warn:['Atenção','warn'], ok:['No ritmo','ok'], paid:['Fixo · pago','paid'], free:['Sem limite','paid']};
-  rows.forEach(x=>{
+  const grupo = (titulo, nota, a, g) => {
+    if(!a.length) return;
+    const h = el('div','bgroup');
+    h.append(el('span','bgt', titulo), el('span','bgv', reais(g.spent)+' de '+reais(g.plan)));
+    listBox.appendChild(h);
+    listBox.appendChild(el('div','bgn', nota));
+    a.forEach(linha);
+  };
+  const linha = x=>{
     const meta = catMeta(x.cat);
     const row = el('div','brow');
     const nm = el('div','bname');
     nm.appendChild(icoEl(meta.i, meta.c, 20));
     const nt = el('div'); nt.style.minWidth='0';
-    nt.append(el('div','bn', x.cat), el('div','bk', x.fixo ? 'gasto fixo' : 'gasto variável'));
+    const tg = el('button','bk btipo', x.fixo ? 'fixo · mover para dia a dia' : 'dia a dia · mover para fixos'); tg.type = 'button';
+    tg.onclick = ()=>{ setFixo(x.cat, !x.fixo); renderBudget(); };
+    nt.append(el('div','bn', x.cat), tg);
     nm.appendChild(nt);
     const mid = el('div','bmid');
     const tr = el('div','btrack'); const f = el('div');
@@ -3099,8 +3140,9 @@ function renderBudget(){
     right.append(mbx, el('span','bpill '+cls, lbl));
     row.append(nm, mid, right);
     listBox.appendChild(row);
-  });
-  if(unset > 0){
+  };
+  const blocoUnset = ()=>{
+    if(unset <= 0) return;
     const n = list.filter(t=>effective(t).cat===UNSET && t.amount>0).length;
     const u = el('div','bunset');
     const ic = el('span','ico dashed'); ic.innerHTML = svgIcon('duvida', 20);
@@ -3111,7 +3153,10 @@ function renderBudget(){
       goPage('lancamentos'); };
     u.append(ic, tx, go);
     listBox.appendChild(u);
-  }
+    };
+  grupo('Dia a dia', 'o que depende de você no mês', varRows, vari);
+  blocoUnset();
+  grupo('Fixos', 'contas que só precisam ser pagas', fixRows, fix);
   if(!rows.length && !unset) listBox.appendChild(el('div','empty','Sem gastos nem limites para este mês ainda.'));
   else {
     // linha de total, no mesmo desenho das categorias
@@ -3663,13 +3708,13 @@ function buildWorkbook(){
     const sug = suggestedLimits(curMonth);
     const gasto = new Map(spendCats(txOfMonth(curMonth)).map(c=>[c.cat,c.total]));
     const lim = Object.assign({}, sug.limits);
-    Object.entries((BUDGET && BUDGET.limits) || {}).forEach(([c,v])=>{ if(v != null) lim[c] = v; });
-    const linhas = Object.keys(lim).sort().map(c=>({Categoria:c, Limite:Number(lim[c].toFixed(2)),
+    Object.entries((BUDGET && BUDGET.limits) || {}).forEach(([c,v])=>{ if(v != null && isLimitKey(c)) lim[c] = v; });
+    const linhas = Object.keys(lim).sort().map(c=>({Categoria:c, Tipo:isFixo(c)?'fixo':'dia a dia', Limite:Number(lim[c].toFixed(2)),
       Sugestão:Number((sug.limits[c]||0).toFixed(2)), Gasto:Number((gasto.get(c)||0).toFixed(2)),
       Sobra:Number((lim[c]-(gasto.get(c)||0)).toFixed(2))}));
     if(linhas.length){
       const wsO = XLSX.utils.json_to_sheet(linhas);
-      wsO['!cols'] = [{wch:20},{wch:11},{wch:11},{wch:11},{wch:11}];
+      wsO['!cols'] = [{wch:20},{wch:10},{wch:11},{wch:11},{wch:11},{wch:11}];
       XLSX.utils.book_append_sheet(wb, wsO, 'Orçamento ' + monthLabel(curMonth).replace('/','-'));
     }
   }
@@ -3795,7 +3840,7 @@ $('#gForm').onsubmit = saveGasto;
 $('#gClose').onclick = ()=> $('#gastoDlg').close();
 $('#aClose').onclick = ()=> $('#atalhoDlg').close();
 $('#cdClose').onclick = ()=> $('#catDlg').close();
-$('#bReset').onclick = ()=>{ ensureBudget(); Object.keys(BUDGET.limits).forEach(c=>{ BUDGET.limits[c] = null; BUDGET.at[c] = nowIso(); }); saveBudget(); renderBudget(); };
+$('#bReset').onclick = ()=>{ ensureBudget(); Object.keys(BUDGET.limits).filter(isLimitKey).forEach(c=>{ BUDGET.limits[c] = null; BUDGET.at[c] = nowIso(); }); saveBudget(); renderBudget(); };
 
 /* ============================ páginas ============================
    Quatro páginas, como abas de app. A página fica no endereço (#orcamento…) para o
