@@ -768,6 +768,135 @@ html:has(dialog[open]){overflow:hidden}
   .wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
 }
 
+
+/* ===== Grão enxuto =====
+   Uma coluna só, como app de banco: menos caixas dentro de caixas, menos textos de ajuda,
+   bordas em degrau mais claras. As cores e as fontes da marca continuam as mesmas. */
+.wrap{max-width:760px}
+#topSub,.acct{display:none}
+body.has-data .top{margin-bottom:14px}
+.panel,.ccard,.stile,.import{--edge:var(--line)}
+.panel.big{padding:20px}
+.panel.big > .phead h2,.sechead h2{font-size:18px}
+.phead{margin-bottom:14px}
+.phead .note{display:none}
+.phead #catNote{display:block;font-size:12px}
+.page{display:none}
+body[data-page] .page[data-page]{gap:14px}
+body[data-page="inicio"] .page[data-page="inicio"],
+body[data-page="orcamento"] .page[data-page="orcamento"],
+body[data-page="lancamentos"] .page[data-page="lancamentos"],
+body[data-page="mais"] .page[data-page="mais"]{display:flex;flex-direction:column}
+.page > *{margin:0;flex:none}
+.stack{gap:14px}
+/* por dentro dos blocos: superfícies lisas, sem contorno */
+.insight,.payitem,.invtile,.fatconta,.ochip,.alert,.balert{box-shadow:none;border:0}
+.insight{padding:12px;background:var(--surface-2)}
+.insight .ico{width:32px;height:32px}
+
+/* meses: uma linha que rola para o lado */
+.controls{flex-wrap:nowrap;margin-bottom:14px;gap:6px}
+.controls .months{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px;padding:4px 2px}
+.controls .months::-webkit-scrollbar{display:none}
+.mchip{flex:none}
+.addgrp{flex:none;display:flex;gap:6px}
+
+/* número grande do mês */
+.hero{flex:none;padding:22px 22px 18px;gap:18px}
+.herov{font-size:clamp(40px,11vw,54px)}
+.heropill{font-size:12.5px;padding:6px 11px}
+.herostats{display:flex;gap:28px;flex-wrap:wrap;padding-top:14px;border-top:1px solid rgb(241 234 219/.14)}
+.hstat .hv{font:600 17px var(--f-mono);letter-spacing:-.02em;color:var(--hero-ink);margin-top:4px}
+.hstat .hv.pos{color:var(--hero-down)}
+.hstat .hv.neg{color:var(--hero-up)}
+
+/* para onde foi: rosca pequena e a lista de categorias logo abaixo */
+.catpanel .donutwrap{margin:2px 0 10px}
+.donut{width:190px;height:190px}
+.donut circle.seg:hover{stroke-width:28}
+.donutc .v{font-size:22px;margin-top:3px}
+.catlist{display:flex;flex-direction:column}
+.crow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;width:100%}
+.crow:first-child{border-top:0}
+.crow:hover .cname{text-decoration:underline;text-underline-offset:3px}
+.crow:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.crow .ico{width:38px;height:38px;flex:none}
+.cmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.cl1,.cl2{display:flex;align-items:center;gap:10px}
+.cname{flex:1;min-width:0;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cval{font:600 14.5px var(--f-mono);letter-spacing:-.02em;white-space:nowrap}
+.cl2 .ctrack{flex:1;height:6px}
+.cpct{font:500 11.5px var(--f-mono);color:var(--ink-3);min-width:34px;text-align:right}
+.cl2 .cdelta{font-size:11.5px;min-width:44px}
+.othercats{gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);align-items:center}
+.othercats .eyebrow{margin-right:4px}
+.ochip{padding:5px 10px;background:var(--surface-2);font-size:13px;gap:6px}
+
+/* fatura: cada número numa linha, como um extrato */
+.fatpanel .invsum{display:flex;flex-direction:column;gap:0;margin-bottom:12px}
+.fatpanel .invtile{display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;background:none;padding:10px 0;border-top:1px solid var(--line)}
+.fatpanel .invtile:first-child{border-top:0;padding-top:0}
+.fatpanel .invtile .eyebrow{grid-column:1}
+.fatpanel .invtile .d{grid-column:1}
+.fatpanel .invtile .v{grid-column:2;grid-row:1 / span 2;margin:0;font-size:16px}
+/* importar: com dados já no app, só o essencial */
+body.has-data .import .hint,body.has-data #demoBtn{display:none}
+body.has-data .drop{padding:18px 16px}
+.fatpanel .phead{align-items:center}
+.fatpanel .phead h2{white-space:nowrap}
+details.fatconta{padding:0}
+details.fatconta summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;list-style:none;font-size:14px;font-weight:600}
+details.fatconta summary::-webkit-details-marker{display:none}
+details.fatconta summary::after{content:'▾';color:var(--ink-3);font-size:11px;margin-left:6px}
+details.fatconta[open] summary::after{transform:rotate(180deg)}
+details.fatconta summary span{flex:1}
+details.fatconta summary b{font:600 14px var(--f-mono)}
+details.fatconta summary b.pos{color:var(--pos)} details.fatconta summary b.neg{color:var(--crit)}
+details.fatconta > :not(summary){margin-left:14px;margin-right:14px}
+details.fatconta > :last-child{padding-bottom:12px}
+
+/* lançamentos: agrupados por dia */
+.lhead{display:flex;gap:8px;align-items:center}
+.lhead input{flex:1;min-width:0;min-height:42px}
+.lhead select{max-width:44%;min-height:42px}
+input[type=search]{font:inherit;color:var(--ink);background:var(--surface);border:0;box-shadow:var(--px);margin:2px;padding:9px 12px;-webkit-appearance:none;appearance:none}
+input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(--bar),-2px 0 0 0 var(--bar),2px 0 0 0 var(--bar);outline:0}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;margin:0 -16px;padding:9px 16px;background:var(--surface-2);font:600 12.5px var(--f-body);color:var(--ink-2)}
+.dayhead .dt{font:500 12px var(--f-mono);color:var(--ink-3)}
+.txlist{background:var(--surface);box-shadow:var(--px);--edge:var(--line);margin:2px;padding:0 16px 4px}
+.txlist:empty{display:none}
+.daygroup{display:flex;flex-direction:column}
+.txrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.txrow:first-child{border-top:0}
+.txrow:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.txrow .ico{width:36px;height:36px;flex:none}
+.txmid{flex:1;min-width:0}
+.txn{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:6px;min-width:0}
+.txn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.txs{font-size:12.5px;color:var(--ink-3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txs.unset{color:var(--warn)}
+.txv{font:600 14.5px var(--f-mono);letter-spacing:-.02em;white-space:nowrap}
+.txrow.in .txv{color:var(--pos)}
+.tag{display:inline-block;vertical-align:2px;margin-left:6px;font:500 10.5px var(--f-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);background:var(--surface-2);padding:2px 6px}
+.tag.prov{color:var(--warn);background:var(--warn-soft)}
+.popsub{font-size:12px;color:var(--ink-3);margin:-4px 0 10px;word-break:break-word}
+.popdel{margin-right:auto!important;color:var(--crit)}
+.popdel.armed{background:var(--crit-soft)}
+
+/* fique de olho e avisos mais discretos */
+.olho .alerts{display:flex;flex-direction:column;gap:8px}
+.monthpanel .mchart{height:200px;margin-top:26px}
+.olho:has(.insights:empty):has(.alerts:empty){display:none}
+
+@media(max-width:640px){
+  .wrap{padding-top:16px}
+  .panel.big{padding:16px}
+  .hero{padding:20px 18px 16px}
+  .herostats{gap:22px}
+  .addgrp .btn{padding-left:10px;padding-right:10px}
+}
+
+
 </style>
 
 <div class="wrap">
@@ -784,9 +913,8 @@ html:has(dialog[open]){overflow:hidden}
 
   <nav class="tabs" id="tabs" aria-label="Seções do app">
     <a href="#inicio" class="tab" data-tab="inicio"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 2h16v2H4zm0 18h16v2H4zM2 4h2v16H2zm18 0h2v16h-2zm-9 8h2v6h-2zm-4 2h2v4H7zm8-8h2v12h-2z"/></svg><span>Início</span></a>
-    <a href="#orcamento" class="tab" data-tab="orcamento"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 1h14v2H5zM3 3h2v2H3zm0 16h2v2H3zm16 0h2v2h-2zm0-16h2v2h-2zm2 2h2v14h-2zM5 21h14v2H5zM1 5h2v14H1zm8 0h6v2H9zM5 9h2v6H5zm4 8h6v2H9zm8-8h2v6h-2zm-6 0h2v2h-2zM7 7h2v2H7zm0 8h2v2H7zm8 0h2v2h-2zm0-8h2v2h-2zm-6 4h2v2H9zm2 2h2v2h-2zm2-2h2v2h-2z"/></svg><span>Orçamento</span></a>
-    <a href="#categorias" class="tab" data-tab="categorias"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 2h16v2H4zM2 4h2v16H2zm2 7h16v2H4zm16-7h2v16h-2z"/><path d="M11 4h2v18h-2z"/><path d="M4 20h16v2H4z"/></svg><span>Categorias</span></a>
     <a href="#lancamentos" class="tab" data-tab="lancamentos"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M10 5h12v2H10zm0 4h8v2h-8zm0 4h12v2H10zm0 4h8v2h-8zm-4-6H4V9h2v2ZM4 9H2V7h2v2Zm4 0H6V7h2v2ZM6 7H4V5h2v2Zm-2 6h2v2H4zm0 4h2v2H4zm-2 0v-2h2v2zm4 0v-2h2v2z"/></svg><span>Lançamentos</span></a>
+    <a href="#orcamento" class="tab" data-tab="orcamento"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 1h14v2H5zM3 3h2v2H3zm0 16h2v2H3zm16 0h2v2h-2zm0-16h2v2h-2zm2 2h2v14h-2zM5 21h14v2H5zM1 5h2v14H1zm8 0h6v2H9zM5 9h2v6H5zm4 8h6v2H9zm8-8h2v6h-2zm-6 0h2v2h-2zM7 7h2v2H7zm0 8h2v2H7zm8 0h2v2h-2zm0-8h2v2h-2zm-6 4h2v2H9zm2 2h2v2h-2zm2-2h2v2h-2z"/></svg><span>Orçamento</span></a>
     <a href="#mais" class="tab" data-tab="mais"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 9h2v2H3zm8 0h2v2h-2zm8 0h2v2h-2zM1 11h2v2H1zm8 0h2v2H9zm8 0h2v2h-2zM3 13h2v2H3zm8 0h2v2h-2zm8 0h2v2h-2zM5 11h2v2H5zm8 0h2v2h-2zm8 0h2v2h-2z"/></svg><span>Mais</span></a>
   </nav>
 
@@ -818,33 +946,23 @@ html:has(dialog[open]){overflow:hidden}
     </div>
 
     <div class="page" data-page="inicio">
-      <section class="herorow" id="tiles"></section>
+      <section class="hero" id="tiles"></section>
+
+      <section class="panel big catpanel">
+        <div class="phead"><h2>Para onde foi</h2><span class="note" id="catNote"></span></div>
+        <div class="donutwrap" id="donut"></div>
+        <div class="catlist" id="cats"></div>
+        <div class="othercats" id="otherCats"></div>
+      </section>
 
       <section class="panel big fatpanel" id="faturaCard"></section>
 
-    <section class="duo">
-      <div class="panel big donutpanel">
-        <div class="phead"><div><h2>Para onde foi</h2><span class="note">cada fatia é uma categoria</span></div></div>
-        <div class="donutwrap" id="donut"></div>
-      </div>
-      <div class="panel big monthpanel">
-        <div class="phead">
-          <div><h2>Mês a mês</h2><span class="note">gasto total, empilhado por categoria — clique num mês para abrir</span></div>
-          <span class="avgkey" id="avgKey"></span>
-        </div>
+      <section class="panel big monthpanel">
+        <div class="phead"><h2>Mês a mês</h2><span class="avgkey" id="avgKey"></span></div>
         <div class="mchart" id="monthly" role="img" aria-label="Gasto total por mês, por categoria"></div>
-      </div>
-    </section>
-
-      <section class="panel big invpanel">
-        <div class="phead"><div><h2>Investimentos mês a mês</h2><span class="note">aplicações acima da linha, resgates abaixo — clique num mês para abrir</span></div></div>
-        <div class="invsum" id="invSum"></div>
-        <div class="ichart" id="invChart" role="img" aria-label="Aplicações e resgates por mês"></div>
-        <div class="mnames" id="invNames"></div>
-        <div class="invlist" id="invList"></div>
       </section>
 
-      <section class="panel big">
+      <section class="panel big olho" id="olhoPanel">
         <div class="phead"><h2>Fique de olho</h2></div>
         <div class="insights" id="insights"></div>
         <div class="alerts" id="alerts"></div>
@@ -858,14 +976,14 @@ html:has(dialog[open]){overflow:hidden}
         <button class="btn ghost tiny" id="bReset">voltar às sugestões</button>
       </div>
       <div class="invsum bsum" id="bSum"></div>
-      <div class="btop">
+      <div class="btop hidden">
         <div class="hero bhero" id="bHero"></div>
         <div class="sidetiles">
           <div class="stile" id="bProj"></div>
           <div class="stile" id="bMeta"></div>
         </div>
       </div>
-      <div class="balerts" id="bAlerts"></div>
+      <div class="balerts hidden" id="bAlerts"></div>
       <div class="panel big">
         <div class="phead"><div><h2>Por categoria</h2><span class="note" id="bRef"></span></div></div>
         <div id="budget"></div>
@@ -873,29 +991,39 @@ html:has(dialog[open]){overflow:hidden}
     </section>
     </div>
 
-    <div class="page" data-page="categorias">
-    <section class="catsec">
-      <div class="sechead">
-        <h2>Categoria por categoria</h2>
-        <span class="note" id="catNote">seta = comparado com o mês anterior</span>
+    <div class="page" data-page="lancamentos">
+      <div class="lhead">
+        <input type="search" id="search" placeholder="buscar lançamento" aria-label="Buscar lançamento">
+        <select id="catFilter" aria-label="Filtrar por categoria"><option value="">todas</option></select>
       </div>
-      <div class="catgrid" id="cats"></div>
-      <div class="othercats" id="otherCats"></div>
-    </section>
+      <div class="txlist" id="rows"></div>
+      <div class="empty hidden" id="noRows">Nenhum lançamento com esses filtros.</div>
+    </div>
 
-      <section class="duo">
-        <div class="panel big merchpanel">
-          <div class="phead"><div><h2>Onde você mais gastou</h2><span class="note">os lugares que mais levaram dinheiro no mês</span></div></div>
-          <ol class="merchlist" id="topmerch"></ol>
-        </div>
-        <div class="panel big sidecol">
-          <div class="phead"><h2>Como você pagou</h2></div>
-          <div id="methods"></div>
+    <div class="page" data-page="mais">
+      <div class="stack">
+      <section class="panel big morelinks">
+        <div class="phead"><h2>Atalhos</h2></div>
+        <div class="facts">
+          <button class="btn ghost" id="moreAtalho">Atalho do iPhone (Apple Pay)</button>
+          <button class="btn ghost" id="moreDemo">Ver com dados de exemplo</button>
         </div>
       </section>
 
-      <div class="stack">
-      <section class="panel collapsible" data-collapse="avg" id="avgPanel">
+      <section class="panel collapsible collapsed invpanel" data-collapse="inv" id="invPanel">
+        <div class="phead"><h2>Investimentos</h2><span class="note">aplicações e resgates por mês</span></div>
+        <div class="invsum" id="invSum"></div>
+        <div class="ichart" id="invChart" role="img" aria-label="Aplicações e resgates por mês"></div>
+        <div class="mnames" id="invNames"></div>
+        <div class="invlist" id="invList"></div>
+      </section>
+
+      <section class="panel collapsible collapsed" data-collapse="top" id="topPanel">
+        <div class="phead"><h2>Onde mais gastei</h2><span class="note">os 10 lugares do mês</span></div>
+        <ol class="merchlist" id="topmerch"></ol>
+      </section>
+
+      <section class="panel collapsible collapsed" data-collapse="avg" id="avgPanel">
         <div class="phead">
           <h2>Média por categoria</h2>
           <span class="note">clique nos meses para tirar ou pôr de volta no cálculo</span>
@@ -925,43 +1053,6 @@ html:has(dialog[open]){overflow:hidden}
         </div>
         <div class="subsgrid" id="subsList"></div>
         <div id="subsFoot" style="margin-top:14px"></div>
-      </section>
-      </div>
-    </div>
-
-    <div class="page" data-page="lancamentos">
-    <section class="panel big">
-      <div class="phead">
-        <h2>Lançamentos</h2>
-        <div class="row" style="justify-content:flex-end">
-          <input type="text" id="search" placeholder="buscar…" style="width:170px">
-          <select id="catFilter"><option value="">todas as categorias</option></select>
-        </div>
-      </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead><tr>
-            <th data-sort="date">Data</th>
-            <th data-sort="desc">Descrição</th>
-            <th data-sort="cat">Categoria</th>
-            <th data-sort="src">Meio</th>
-            <th data-sort="amount" class="r">Valor</th>
-          </tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <div class="empty hidden" id="noRows">Nenhum lançamento com esses filtros.</div>
-    </section>
-    </div>
-
-    <div class="page" data-page="mais">
-      <div class="stack">
-      <section class="panel big morelinks">
-        <div class="phead"><h2>Atalhos</h2></div>
-        <div class="facts">
-          <button class="btn ghost" id="moreAtalho">Atalho do iPhone (Apple Pay)</button>
-          <button class="btn ghost" id="moreDemo">Ver com dados de exemplo</button>
-        </div>
       </section>
 
       <section class="panel collapsible collapsed" data-collapse="fixed" id="fixedPanel">
@@ -1674,7 +1765,7 @@ function mOf(t){
 function isShifted(t){ return mOf(t) !== t.month; }
 // mês e página escolhidos ficam neste aparelho: o iPhone recarrega a aba quando ela fica parada
 const VIEW = { get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
-let curMonth = VIEW.get('c6.month'), sortBy='date', sortDir=-1, search='', catFilter='';
+let curMonth = VIEW.get('c6.month'), search='', catFilter='';
 let DEMO = false;
 const savedAvg = LS.get(K.avg, null);
 let avgMonths = savedAvg ? new Set(savedAvg) : null;   // null = ainda não escolhido
@@ -2089,8 +2180,8 @@ function render(){
   renderMonthly(ms);
   renderInvest(ms);
   renderTop(list);
-  renderMethods(list);
   renderInsights(list, prevM);
+  [...$('#insights').children].slice(3).forEach(n=>n.remove());
   renderFixed();
   renderAverages();
   renderBudget();
@@ -2180,10 +2271,10 @@ function renderTiles(t, prev, prevM, list){
   const spend = spendCats(list);
   const S = spend.reduce((s,c)=>s+c.total,0) || 1;
 
-  const hero = el('div','hero');
+  // um número grande, a comparação com o mês anterior e, embaixo, o que entrou e o que sobrou
   const top = el('div','herotop');
   const left = el('div');
-  left.appendChild(el('div','eyebrow', curMonth==='ALL' ? 'você gastou no período' : 'você gastou em '+monthName(curMonth)));
+  left.appendChild(el('div','eyebrow', curMonth==='ALL' ? 'gastos no período' : 'gastos de '+monthName(curMonth)));
   const v = el('div','herov');
   const [int, dec] = brl(t.gasto).split(',');
   v.textContent = int;
@@ -2194,62 +2285,18 @@ function renderTiles(t, prev, prevM, list){
     const p = (t.gasto-prev.gasto)/prev.gasto*100;
     const up = p>=0;
     const pill = el('span','heropill '+(up?'up':'down'));
-    pill.innerHTML = svgIcon('seta', 16);
+    pill.innerHTML = svgIcon('seta', 14);
     if(up) pill.firstChild.style.transform = 'rotate(180deg)';
-    pill.appendChild(document.createTextNode(Math.abs(p).toFixed(0)+'% '+(up?'mais':'menos')+' que '+monthName(prevM)));
+    pill.appendChild(document.createTextNode(Math.abs(p).toFixed(0)+'% '+(up?'a mais':'a menos')+' que '+monthName(prevM)));
     top.appendChild(pill);
   }
-  hero.appendChild(top);
+  box.appendChild(top);
 
-  const rb = el('div');
-  const ribbon = el('div','ribbon');
-  const legend = el('div','legend');
-  spend.forEach(c=>{
-    const m = catMeta(c.cat);
-    const seg = el('div'); seg.style.width = (c.total/S*100)+'%'; seg.style.background = m.c;
-    hoverTT(seg, c.cat+' · '+brl(c.total));
-    ribbon.appendChild(seg);
-    const li = el('span'); const dot = el('i'); dot.style.background = m.c;
-    li.append(dot, document.createTextNode(c.cat+' '), el('b', null, pctTxt(c.total/S*100)));
-    legend.appendChild(li);
-  });
-  rb.append(ribbon, legend);
-  hero.appendChild(rb);
-  box.appendChild(hero);
-
-  // entrou / sobrou / por dia
-  const side = el('div','sidetiles');
-  const tileOf = (icon, bg, fg, label, value, valueColor) => {
-    const c = el('div','stile');
-    c.appendChild(icoEl(icon, bg, 24, fg));
-    const b = el('div'); b.style.flex='1'; b.style.minWidth='0';
-    b.appendChild(el('div','eyebrow', label));
-    const vv = el('div','v', value); if(valueColor) vv.style.color = valueColor;
-    b.appendChild(vv);
-    c.appendChild(b); side.appendChild(c);
-    return b;
-  };
-  const inc = byCategory(list).find(c=>c.cat==='Receita');
-  const incTxt = inc ? Array.from(inc.subs).filter(s=>s[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([s,v])=>s+' '+reais(v)).join(' · ') : 'nenhuma entrada';
-  tileOf('entrada', 'var(--pos-soft)', 'var(--pos)', 'entrou', brl(t.receita)).appendChild(el('div','d', incTxt));
-
-  const sb = tileOf('cofre', 'var(--invest-soft)', 'var(--invest)', t.saldo<0 ? 'gastou além do que entrou' : 'guardou', brl(t.saldo), t.saldo<0 ? 'var(--crit)' : 'var(--pos)');
-  // quanto do guardado foi para investimento — ou saiu dele, quando o mês teve resgate
-  const invTxt = t.invest>0.5 ? reais(t.invest)+' foi para investimentos' : t.invest<-0.5 ? reais(-t.invest)+' saiu dos investimentos' : 'nada investido';
-  if(t.receita>0){
-    const share = t.saldo/t.receita*100;
-    const mini = el('div','mini'); const f = el('div'); f.style.width = Math.max(0,Math.min(100,share))+'%'; mini.appendChild(f);
-    sb.appendChild(mini);
-    sb.appendChild(el('div','d', (t.saldo>=0 ? Math.round(share)+'% do que entrou' : 'saiu '+reais(-t.saldo)+' a mais do que entrou')+' · '+invTxt));
-  } else sb.appendChild(el('div','d', invTxt));
-
-  let days;
-  const dates = list.map(x=>x.date).sort();
-  if(curMonth==='ALL') days = dates.length ? Math.max(1, Math.round((new Date(dates[dates.length-1]) - new Date(dates[0]))/864e5)+1) : 1;
-  else { const [y,m] = curMonth.split('-').map(Number); days = new Date(y, m, 0).getDate(); }
-  const nExp = list.filter(x=>isExpense(x) && x.amount>0).length;
-  tileOf('calendario', 'var(--warn-soft)', 'var(--warn)', 'por dia', brl(t.gasto/days)).appendChild(el('div','d', 'média de '+days+' dias · '+nExp+' lançamentos'));
-  box.appendChild(side);
+  const stats = el('div','herostats');
+  const stat = (label, value, cls) => { const d = el('div','hstat'); d.append(el('div','eyebrow', label), el('div','hv'+(cls?' '+cls:''), value)); stats.appendChild(d); };
+  stat('entrou', brl(t.receita));
+  stat(t.saldo<0 ? 'faltou' : 'sobrou', brl(Math.abs(t.saldo)), t.saldo<0 ? 'neg' : 'pos');
+  box.appendChild(stats);
 
   renderDonut(spend, S);
 }
@@ -2258,7 +2305,7 @@ function renderDonut(spend, S){
   const box = $('#donut'); box.innerHTML='';
   if(!spend.length){ box.appendChild(el('div','empty','Sem gastos neste mês.')); return; }
   const r = 80, C = 2*Math.PI*r;
-  let s = `<svg width="220" height="220" viewBox="0 0 200 200" role="img" aria-label="${spend.map(c=>c.cat+' '+pctTxt(c.total/S*100)).join(', ')}"><g transform="rotate(-90 100 100)" fill="none" stroke-width="26"><circle cx="100" cy="100" r="${r}" stroke="var(--surface-2)"></circle>`;
+  let s = `<svg width="190" height="190" viewBox="0 0 200 200" role="img" aria-label="${spend.map(c=>c.cat+' '+pctTxt(c.total/S*100)).join(', ')}"><g transform="rotate(-90 100 100)" fill="none" stroke-width="22"><circle cx="100" cy="100" r="${r}" stroke="var(--surface-3)"></circle>`;
   let acc = 0;
   spend.forEach((c,i)=>{
     const len = c.total/S*C;
@@ -2269,17 +2316,10 @@ function renderDonut(spend, S){
   s += '</g></svg>';
   const d = el('div','donut'); d.innerHTML = s;
   const c = el('div','donutc');
-  c.append(el('div','eyebrow','total'), el('div','v', reais(S)), el('div','d', spend.length+' categoria'+(spend.length>1?'s':'')));
+  c.append(el('div','eyebrow', spend.length+' categoria'+(spend.length>1?'s':'')), el('div','v', reais(S)));
   d.appendChild(c);
   d.querySelectorAll('.seg').forEach(seg=>{ const x = spend[+seg.dataset.i]; hoverTT(seg, x.cat+' · '+brl(x.total)+' · '+pctTxt(x.total/S*100)); });
-  const lg = el('div','dlegend');
-  spend.forEach(x=>{
-    const m = catMeta(x.cat);
-    const row = el('div');
-    row.append(icoEl(m.i, m.c, 16), el('span','n', x.cat), el('span','p', pctTxt(x.total/S*100)));
-    lg.appendChild(row);
-  });
-  box.append(d, lg);
+  box.appendChild(d);
 }
 
 function renderCats(list, t, prevM){
@@ -2287,76 +2327,46 @@ function renderCats(list, t, prevM){
   const other=$('#otherCats'); other.innerHTML='';
   const cats = byCategory(list);
   if(!cats.length){ box.appendChild(el('div','empty','Sem lançamentos neste mês.')); return; }
-  const spend = cats.filter(c=>!EXPENSE_EXCLUDE.includes(c.cat));
-  const S = spend.reduce((s,c)=>s+Math.max(0,c.total),0) || 1;
+  const spend = cats.filter(c=>!EXPENSE_EXCLUDE.includes(c.cat) && c.total>0);
+  const S = spend.reduce((s,c)=>s+c.total,0) || 1;
   const prevMap = new Map(prevM ? byCategory(txOfMonth(prevM)).map(c=>[c.cat,c.total]) : []);
-  $('#catNote').textContent = prevM ? 'seta = comparado com '+monthName(prevM) : 'clique em “+ outras” para ver todas as subcategorias';
+  $('#catNote').textContent = prevM ? 'toque para ver mês a mês' : '';
 
+  // uma linha por categoria: ícone, nome, quanto e a variação; o detalhe abre numa janela
   spend.forEach(c=>{
     const m = catMeta(c.cat);
-    const card = el('article','ccard');
-    const head = el('div','chead');
-    head.appendChild(icoEl(m.i, m.c, 26));
-    const nm = el('div'); nm.style.flex='1'; nm.style.minWidth='0';
-    nm.append(el('h3', null, c.cat), el('div','cn', c.n+' lançamento'+(c.n>1?'s':'')));
-    const vals = el('div');
-    vals.appendChild(el('div','cv', brl(c.total)));
-    const pv = prevMap.get(c.cat);
+    const row = el('button','crow'); row.type = 'button';
+    row.setAttribute('aria-label', c.cat+', '+brl(c.total)+': ver mês a mês');
+    row.appendChild(icoEl(m.i, m.c, 20));
+    const mid = el('div','cmid');
+    const l1 = el('div','cl1'); l1.append(el('span','cname', c.cat), el('span','cval', brl(c.total)));
+    const share = c.total/S*100;
+    const l2 = el('div','cl2');
+    const tr = el('div','ctrack'); const f = el('div'); f.style.width = Math.min(100,share)+'%'; f.style.background = m.c; tr.appendChild(f);
+    l2.append(tr, el('span','cpct', pctTxt(share)));
     if(prevM){
+      const pv = prevMap.get(c.cat);
       let dEl;
       if(pv>0){
         const p = (c.total-pv)/pv*100;
-        dEl = el('div','cdelta '+(Math.abs(p)<1?'flat':p>0?'up':'down'), (p>0?'↑ ':'↓ ')+Math.abs(p).toFixed(0)+'%');
+        dEl = el('span','cdelta '+(Math.abs(p)<1?'flat':p>0?'up':'down'), (Math.abs(p)<1?'= ':p>0?'↑ ':'↓ ')+Math.abs(p).toFixed(0)+'%');
         dEl.title = monthLabel(prevM)+': '+brl(pv);
-      } else dEl = el('div','cdelta flat','novo');
-      vals.appendChild(dEl);
+      } else dEl = el('span','cdelta flat','novo');
+      l2.appendChild(dEl);
     }
-    head.append(nm, vals);
-    card.appendChild(head);
-
-    const share = Math.max(0, c.total/S*100);
-    const sh = el('div');
-    const lbl = el('div','cshare'); lbl.append(el('span',null,'do gasto do mês'), el('span',null, pctTxt(share)));
-    const tr = el('div','ctrack'); const f = el('div'); f.style.width = Math.min(100,share)+'%'; f.style.background = m.c; tr.appendChild(f);
-    sh.append(lbl, tr);
-    card.appendChild(sh);
-
-    const subs = Array.from(c.subs).sort((a,b)=>b[1]-a[1]);
-    const open = openCats.has(c.cat);
-    const list2 = el('div','csubs');
-    (open ? subs : subs.slice(0,4)).forEach(([s,v])=>{
-      const r = el('div','csub');
-      const st = el('div','st'); const sf = el('div');
-      sf.style.width = (c.total>0 ? Math.max(0,v)/c.total*100 : 0)+'%'; sf.style.background = m.c; st.appendChild(sf);
-      r.append(el('span','sn', s), st, el('span','sv', brl(v)));
-      list2.appendChild(r);
-    });
-    if(subs.length>4){
-      const more = el('button','more', open ? 'mostrar menos' : '+ '+(subs.length-4)+' outras');
-      more.onclick = ()=>{ open ? openCats.delete(c.cat) : openCats.add(c.cat); renderCats(list, t, prevM); };
-      list2.appendChild(more);
-    }
-    card.appendChild(list2);
-    const det = el('button','cmore','ver mês a mês →'); det.type = 'button';
-    det.setAttribute('aria-label', c.cat+': ver mês a mês');
-    det.onclick = ev => { ev.stopPropagation(); openCatDetail(c.cat); };
-    card.appendChild(det);
-    card.classList.add('clickable');
-    card.onclick = ev => { if(ev.target.closest('button')) return; openCatDetail(c.cat); };
-    box.appendChild(card);
+    mid.append(l1, l2);
+    row.appendChild(mid);
+    row.onclick = ()=> openCatDetail(c.cat);
+    box.appendChild(row);
   });
 
-  // receita, investimento e transferência não são gasto: ficam à parte, sem barra
+  // receita, investimento e transferência não são gasto: ficam à parte, numa linha só
   const rest = cats.filter(c=>EXPENSE_EXCLUDE.includes(c.cat));
   if(rest.length){
-    other.appendChild(el('span','eyebrow','não entra no gasto do mês'));
-    other.lastChild.style.alignSelf='center';
+    other.appendChild(el('span','eyebrow','fora do gasto'));
     rest.forEach(c=>{
-      const m = catMeta(c.cat);
       const ch = el('span','ochip');
-      const txt = el('span');
-      txt.append(el('span','k', c.cat+' '), el('b', null, brl(c.total)));
-      ch.append(icoEl(m.i, m.c, 16), txt);
+      ch.append(el('span','k', c.cat+' '), el('b', null, brl(Math.abs(c.total))));
       hoverTT(ch, Array.from(c.subs).map(([s,v])=>s+' '+brl(v)).join(' · '));
       other.appendChild(ch);
     });
@@ -2596,35 +2606,6 @@ function renderTop(list){
   });
 }
 
-const METHOD_META = {
-  'Pix':{c:'#5F82A8',i:'pix',n:'Pix'},
-  'Crédito':{c:'#4F5D7E',i:'cartao',n:'Cartão de crédito'},
-  'Flash':{c:'#C19A6B',i:'raio',n:'Flash'},
-  'Débito':{c:'#A8C0D7',i:'carteira',n:'Débito'},
-  'Conta':{c:'#959086',i:'banco',n:'Conta'}
-};
-function renderMethods(list){
-  const box = $('#methods'); box.innerHTML='';
-  const map = new Map();
-  for(const t of list){ if(!isExpense(t) || t.amount<=0) continue; const k = t.method||'Outro'; map.set(k,(map.get(k)||0)+t.amount); }
-  const rows = Array.from(map).sort((a,b)=>b[1]-a[1]);
-  if(!rows.length){ box.appendChild(el('div','empty','—')); return; }
-  const S = rows.reduce((s,r)=>s+r[1],0);
-  const rb = el('div','payribbon'); const grid = el('div','paygrid');
-  rows.forEach(([k,v])=>{
-    const m = METHOD_META[k] || {c:'#959086', i:'carteira', n:k};
-    const seg = el('div'); seg.style.width = (v/S*100)+'%'; seg.style.background = m.c;
-    hoverTT(seg, m.n+' · '+brl(v));
-    rb.appendChild(seg);
-    const it = el('div','payitem');
-    const tx = el('div'); tx.style.minWidth='0';
-    tx.append(el('div','pn', m.n), el('div','pv', brl(v)+' · '+pctTxt(v/S*100)));
-    it.append(icoEl(m.i, m.c, 18, m.fg), tx);
-    grid.appendChild(it);
-  });
-  box.append(rb, grid);
-}
-
 function renderInsights(list, prevM){
   const box = $('#insights'); box.innerHTML='';
   const add = (icon, color, title, desc, fg) => {
@@ -2749,7 +2730,7 @@ function renderFatura(){
 
   // cabeçalho
   const head = el('div','phead');
-  const ht = el('div'); ht.append(el('h2', null, 'Fatura do cartão'), el('span','note', 'quanto vai sair da conta quando a fatura vencer'));
+  const ht = el('div'); ht.append(el('h2', null, 'Fatura do cartão'));
   const aj = el('button','btn ghost tiny','ajustar datas'); aj.type = 'button';
   head.append(ht, aj);
   box.appendChild(head);
@@ -2783,8 +2764,9 @@ function renderFatura(){
   const paga = fechada || aberta;
   const valorFat = fechada ? fechada.total : previsao;
   const sobra = entrou - fora - Math.max(0, investido) - valorFat;
-  const conta = el('div','fatconta');
-  conta.appendChild(el('div','eyebrow','caixa de '+monthName(ym)+' (estimativa)'));
+  const conta = el('details','fatconta');
+  const sm = document.createElement('summary'); sm.append(el('span',null,'Caixa de '+monthName(ym)), el('b',(sobra>=0?'pos':'neg'), (sobra>=0?'sobra ':'falta ')+reais(Math.abs(sobra))));
+  conta.appendChild(sm);
   const linha = (rot, v, cls) => { const r = el('div','fatlin'+(cls?' '+cls:'')); r.append(el('span', null, rot), el('span','fv', (v<0?'− ':'')+brl(Math.abs(v)))); conta.appendChild(r); };
   linha('Entrou'+(aReceber ? ' (inclui '+reais(aReceber)+' a receber)' : ''), entrou);
   linha('Pago fora do cartão (Pix, débito, conta)', -fora);
@@ -3265,7 +3247,7 @@ function renderAlerts(list){
   if(unset.length){
     const a = el('div','alert warn');
     const total = unset.reduce((s,t)=>s+t.amount,0);
-    a.innerHTML = `<span><b>${unset.length}</b> lançamento${unset.length>1?'s':''} sem categoria — ${brl(total)}. Classifique na tabela e vira regra.</span>`;
+    a.innerHTML = `<span><b>${unset.length}</b> lançamento${unset.length>1?'s':''} sem categoria — ${brl(total)}. Toque para classificar: vira regra.</span>`;
     const btn = el('button','btn ghost tiny aact','ver');
     btn.onclick = ()=>{ catFilter=UNSET; $('#catFilter').value=catFilter; renderTable(txOfMonth(curMonth)); goPage('lancamentos'); };
     a.appendChild(btn); box.appendChild(a);
@@ -3303,16 +3285,27 @@ function renderAlerts(list){
   }
 }
 
+const DOW = ['dom','seg','ter','qua','qui','sex','sáb'];
+const ymd = d => ymOf(d)+'-'+String(d.getDate()).padStart(2,'0');
+function dayTitle(d){
+  const hoje = ymd(new Date()), ontem = ymd(new Date(Date.now()-864e5));
+  if(d===hoje) return 'Hoje';
+  if(d===ontem) return 'Ontem';
+  const dt = new Date(d+'T12:00:00');
+  return DOW[dt.getDay()]+', '+(+d.slice(8))+' de '+MONTHS_FULL[dt.getMonth()].slice(0,3);
+}
+function provTag(t){
+  return t.source==='applepay' ? 'Apple Pay' : t.source==='print' ? 'fatura aberta' : t.source==='printconta' ? 'print da conta' : 'provisório';
+}
 function renderTable(list){
-  const tb=$('#rows'); tb.innerHTML='';
-  // filtro de categoria
+  const box=$('#rows'); box.innerHTML='';
   const sel=$('#catFilter');
   if(sel.options.length<=1){
     Object.keys(CATS).forEach(c=>{
       const o=document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o);
     });
     const o=document.createElement('option');
-    o.value=UNSET; o.textContent='— só o que falta classificar';
+    o.value=UNSET; o.textContent='só o que falta classificar';
     sel.appendChild(o);
   }
   let rows = list.slice();
@@ -3324,59 +3317,35 @@ function renderTable(list){
     const q = norm(search);
     rows = rows.filter(t => norm(t.raw+' '+t.merchant+' '+t.detail).includes(q));
   }
-  rows.sort((a,b)=>{
-    let av,bv;
-    if(sortBy==='amount'){ av=a.amount; bv=b.amount; }
-    else if(sortBy==='cat'){ av=effective(a).cat; bv=effective(b).cat; }
-    else if(sortBy==='desc'){ av=a.merchant; bv=b.merchant; }
-    else if(sortBy==='src'){ av=a.source; bv=b.source; }
-    else { av=a.date; bv=b.date; }
-    return av<bv ? sortDir : av>bv ? -sortDir : 0;
-  });
+  rows.sort((a,b)=> a.date<b.date ? 1 : a.date>b.date ? -1 : b.amount-a.amount);
   $('#noRows').classList.toggle('hidden', rows.length>0);
+  // agrupado por dia, como no extrato do banco; tocar no lançamento abre a categoria
+  let day = null, group = null;
   rows.slice(0,400).forEach(t=>{
+    if(t.date!==day){
+      day = t.date;
+      const tot = rows.filter(x=>x.date===day && isExpense(x) && x.amount>0).reduce((a,x)=>a+x.amount,0);
+      const h = el('div','dayhead'); h.append(el('span',null, dayTitle(day)), el('span','dt', tot ? brl(tot) : ''));
+      box.appendChild(h);
+      group = el('div','daygroup'); box.appendChild(group);
+    }
     const e = effective(t);
-    const tr = document.createElement('tr');
-    const d = el('td','date', t.date.slice(8)+'/'+t.date.slice(5,7));
-    const ds = el('td','desc');
-    const m = el('span','m', pretty(t.merchant));
-    ds.appendChild(m);
-    ds.appendChild(el('span','raw', t.raw + (t.parcela && t.parcela!=='Única' ? ' · '+t.parcela : '') + (t.note ? ' · '+t.note : '')));
-    if(isShifted(t)) m.appendChild(el('span','shift','conta de '+monthLabel(mOf(t))));
-    if(t.prov) m.appendChild(el('span','shift prov', t.source==='applepay' ? 'Apple Pay · provisório' : t.source==='print' ? 'fatura aberta · provisório' : t.source==='printconta' ? 'print da conta · provisório' : 'provisório'));
-    // provisório sai com um toque; lançamento de arquivo pede confirmação — e não volta ao reimportar
-    const del = el('button','fixdel','×');
-    del.title = t.prov ? 'apagar este provisório' : 'apagar este lançamento (ex.: duplicado)';
-    del.setAttribute('aria-label', 'Apagar '+pretty(t.merchant)+' de '+brl(t.amount));
-    let armed = false, timer = null;
-    del.onclick = ev => {
-      ev.stopPropagation();
-      if(!t.prov && !armed){
-        armed = true; del.textContent = 'apagar?'; del.classList.add('armed');
-        timer = setTimeout(()=>{ armed = false; del.textContent = '×'; del.classList.remove('armed'); }, 4000);
-        return;
-      }
-      clearTimeout(timer);
-      forgetTx([t.id]); delete OVERRIDE[t.id]; save(); render();
-    };
-    m.appendChild(del);
-    const ct = document.createElement('td');
-    const chip = el('button','chip'+(e.cat===UNSET?' unset':''));
-    chip.appendChild(el('span','dot'));
-    chip.appendChild(el('span',null,e.cat));
-    if(e.sub) chip.appendChild(el('span','sublbl','· '+e.sub));
-    chip.onclick = ev => openPop(ev, t);
-    ct.appendChild(chip);
-    const sr = el('td'); sr.appendChild(el('span','src', t.method));
-    const am = el('td','amt'+(t.amount<0?' neg':''), brl(t.amount));
-    tr.append(d, ds, ct, sr, am);
-    tb.appendChild(tr);
+    const m = catMeta(e.cat);
+    const it = el('button','txrow'+(t.amount<0?' in':'')); it.type = 'button';
+    it.appendChild(icoEl(m.i, m.c, 18));
+    const mid = el('div','txmid');
+    const nm = el('div','txn', pretty(t.merchant));
+    if(t.prov) nm.appendChild(el('span','tag prov', provTag(t)));
+    if(isShifted(t)) nm.appendChild(el('span','tag','conta de '+monthLabel(mOf(t))));
+    const sub = [e.cat===UNSET ? 'sem categoria' : e.cat, t.method, t.parcela && t.parcela!=='Única' ? t.parcela : '', t.note||''].filter(Boolean).join(' · ');
+    mid.append(nm, el('div','txs'+(e.cat===UNSET?' unset':''), sub));
+    it.appendChild(mid);
+    it.appendChild(el('span','txv', (t.amount<0?'+ ':'')+brl(Math.abs(t.amount))));
+    it.title = t.raw;
+    it.onclick = ev => openPop(ev, t);
+    group.appendChild(it);
   });
-  if(rows.length>400){
-    const tr=document.createElement('tr'); const td=document.createElement('td');
-    td.colSpan=5; td.className='empty'; td.textContent='mostrando os 400 mais recentes de '+rows.length;
-    tr.appendChild(td); tb.appendChild(tr);
-  }
+  if(rows.length>400) box.appendChild(el('div','empty','mostrando os 400 mais recentes de '+rows.length));
 }
 
 /* ============================ popover de categoria ============================ */
@@ -3444,7 +3413,16 @@ function openPop(ev, t){
     else OVERRIDE[t.id] = {cat:chosenCat, sub:chosenSub};
     save(); closePop(); render();
   };
-  act.append(cancel, okb); p.appendChild(act);
+  // apagar: provisório sai com um toque; lançamento de arquivo pede confirmação — e não volta ao reimportar
+  const del = el('button','btn ghost tiny popdel', t.prov ? 'apagar' : 'apagar…');
+  del.title = t.prov ? 'apagar este provisório' : 'apagar este lançamento (ex.: duplicado)';
+  let armed = false;
+  del.onclick = ()=>{
+    if(!t.prov && !armed){ armed = true; del.textContent = 'apagar mesmo?'; del.classList.add('armed'); return; }
+    forgetTx([t.id]); delete OVERRIDE[t.id]; save(); closePop(); render();
+  };
+  act.append(del, cancel, okb); p.appendChild(act);
+  p.insertBefore(el('div','popsub', brl(t.amount)+' · '+t.date.split('-').reverse().join('/')+' · '+t.raw), p.children[1]);
 
   const r = anchorRect;
   document.body.append(bd, p);
@@ -3690,9 +3668,6 @@ $('#demoOut').onclick = ()=>{
 };
 $('#search').oninput = e => { search=e.target.value; renderTable(txOfMonth(curMonth)); };
 $('#catFilter').onchange = e => { catFilter=e.target.value; renderTable(txOfMonth(curMonth)); };
-document.querySelectorAll('th[data-sort]').forEach(th=>{
-  th.onclick = ()=>{ const s=th.dataset.sort; if(sortBy===s) sortDir=-sortDir; else { sortBy=s; sortDir=-1; } renderTable(txOfMonth(curMonth)); };
-});
 window.addEventListener('keydown', e=>{ if(e.key==='Escape') closePop(); });
 
 $('#addGasto').onclick = openGasto;
@@ -3703,10 +3678,10 @@ $('#cdClose').onclick = ()=> $('#catDlg').close();
 $('#bReset').onclick = ()=>{ ensureBudget(); Object.keys(BUDGET.limits).forEach(c=>{ BUDGET.limits[c] = null; BUDGET.at[c] = nowIso(); }); saveBudget(); renderBudget(); };
 
 /* ============================ páginas ============================
-   Cinco páginas, como abas de app. A página fica no endereço (#orcamento…) para o
+   Quatro páginas, como abas de app. A página fica no endereço (#orcamento…) para o
    voltar do celular funcionar; o login por e-mail também usa o "#", por isso só
    nomes conhecidos contam como página. */
-const PAGES = ['inicio','orcamento','categorias','lancamentos','mais'];
+const PAGES = ['inicio','lancamentos','orcamento','mais'];
 function goPage(p, fromHash){
   if(!PAGES.includes(p)) p = 'inicio';
   document.body.dataset.page = p;
