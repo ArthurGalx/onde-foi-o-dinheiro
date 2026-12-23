@@ -2832,7 +2832,7 @@ function renderObjetivo(ctx){
   box.appendChild(head);
 
   // formulário: quanto quer ter, até quando e quanto já tem
-  const campo = (rot, tipo, val, ph) => { const l = el('label','objf'); l.appendChild(el('span','eyebrow', rot)); const i = document.createElement('input'); i.type = tipo; if(tipo==='number'){ i.min='0'; i.step='100'; i.inputMode='decimal'; } if(val!=null) i.value = val; if(ph) i.placeholder = ph; l.appendChild(i); form.appendChild(l); return i; };
+  const campo = (rot, tipo, val, ph) => { const l = el('label','objf'); l.appendChild(el('span','eyebrow', rot)); const i = document.createElement('input'); i.type = tipo; if(tipo==='number'){ i.min='0'; i.step='any'; i.inputMode='decimal'; } if(val!=null) i.value = val; if(ph) i.placeholder = ph; l.appendChild(i); form.appendChild(l); return i; };
   if(!o) form.appendChild(el('p','fnote','Diga quanto quer ter investido e até quando. O app calcula quanto guardar por mês e quanto sobra para o dia a dia.'));
   const iV = campo('quero ter investido (R$)', 'number', o ? o.valor : '', 'ex.: 50000');
   const iA = campo('até', 'month', o ? o.ate : (new Date().getFullYear()+1)+'-12');
@@ -3166,7 +3166,7 @@ function openLimites(foco){
       tb.onclick = ()=>{ x.fixo = !x.fixo; desenhar(); };
       sub.appendChild(tb); nm.appendChild(sub); r.appendChild(nm);
       const box = el('label','moneybox small'); box.appendChild(el('span','cur','R$'));
-      const inp = document.createElement('input'); inp.type='number'; inp.min='0'; inp.step='10'; inp.inputMode='decimal'; inp.placeholder='—';
+      const inp = document.createElement('input'); inp.type='number'; inp.min='0'; inp.step='any'; inp.inputMode='decimal'; inp.placeholder='—';
       inp.setAttribute('aria-label','Limite de '+x.cat);
       if(x.v > 0) inp.value = Math.round(x.v);
       inp.oninput = ()=>{ x.v = parseFloat(inp.value) || 0; somar(); };
@@ -3319,7 +3319,7 @@ function renderBudget(){
   const lab = el('label','bmetalbl');
   lab.appendChild(el('span','eyebrow','meta: guardar'));
   const box = el('span','moneybox small'); box.appendChild(el('span','cur','R$'));
-  const inp = document.createElement('input'); inp.type='number'; inp.step='100'; inp.min='0'; inp.placeholder='0';
+  const inp = document.createElement('input'); inp.type='number'; inp.step='any'; inp.min='0'; inp.placeholder='0';
   if(BUDGET.meta != null) inp.value = BUDGET.meta;
   inp.onchange = ()=>{ const v = parseFloat(inp.value); setMeta(isNaN(v) ? null : Math.max(0,v)); renderBudget(); };
   box.appendChild(inp); lab.appendChild(box); mb.appendChild(lab);
@@ -4120,7 +4120,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-24c';
+const APP_VERSAO = '2026-12-24d';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
