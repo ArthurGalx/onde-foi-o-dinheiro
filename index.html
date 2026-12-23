@@ -1024,11 +1024,15 @@ button.objaj b{color:var(--ink);text-decoration:underline;text-underline-offset:
 .limlink{all:unset;cursor:pointer;font-size:12px;color:var(--ink-3);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
 .limlink:hover{color:var(--ink)}
 .limrow .moneybox{width:120px;flex:none}
-.limfoot{position:sticky;bottom:-22px;background:var(--surface);margin:12px -22px -22px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
+#limDlg[open]{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#limDlg .dhead{position:static;margin:0 0 4px;padding:14px 16px 12px 22px;flex:none}
+#lForm{display:flex;flex-direction:column;flex:1;min-height:0}
+.limlist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 22px 8px}
+.limfoot{flex:none;background:var(--surface);padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .lfl{font-size:13.5px;color:var(--ink-2)} .lfl b{font-family:var(--f-mono);color:var(--ink)}
 .lfo{font-size:13px;font-weight:600} .lfo.pos{color:var(--pos)} .lfo.neg{color:var(--crit)}
 .limfoot .btn{align-self:stretch;min-height:44px}
-@media(max-width:760px){ .limfoot{bottom:-20px;margin:12px -16px -20px;padding:12px 16px calc(14px + env(safe-area-inset-bottom))} }
+@media(max-width:760px){ #limDlg .dhead{margin:0 0 4px;padding:10px 10px 10px 16px} .limlist{padding:0 16px 8px} .limfoot{padding:12px 16px calc(14px + env(safe-area-inset-bottom))} }
 </style>
 
 <div class="wrap">
@@ -3128,7 +3132,9 @@ function openLimites(foco){
   ensureBudget();
   const ctx = BUD_CTX || {sug: suggestedLimits(curMonth==='ALL' ? ymOf(new Date()) : curMonth), diaPlan: null};
   const form = $('#lForm'); form.innerHTML = '';
-  form.appendChild(el('p','fnote','Valem para todos os meses até você mudar. Deixe vazio para não ter limite. A média é dos últimos meses fechados, só como referência.'));
+  const lista = el('div','limlist');
+  lista.appendChild(el('p','fnote','Valem para todos os meses até você mudar. Deixe vazio para não ter limite. A média é dos últimos meses fechados, só como referência.'));
+  form.appendChild(lista);
   const cats = Object.keys(CATS).filter(c=> !EXPENSE_EXCLUDE.includes(c) && c !== UNSET);
   const estado = cats.map(c=>{
     const custom = BUDGET.limits[c] != null;
@@ -3148,7 +3154,7 @@ function openLimites(foco){
     }
   };
   const secao = (titulo, fixo) => {
-    form.appendChild(el('div','limsec', titulo));
+    lista.appendChild(el('div','limsec', titulo));
     estado.filter(x=>x.fixo===fixo).sort((a,b)=> b.media-a.media || a.cat.localeCompare(b.cat)).forEach(x=>{
       const m = catMeta(x.cat);
       const r = el('div','limrow'); r.dataset.cat = x.cat;
@@ -3165,11 +3171,11 @@ function openLimites(foco){
       if(x.v > 0) inp.value = Math.round(x.v);
       inp.oninput = ()=>{ x.v = parseFloat(inp.value) || 0; somar(); };
       box.appendChild(inp); r.appendChild(box);
-      form.appendChild(r);
+      lista.appendChild(r);
     });
   };
   const desenhar = ()=>{
-    [...form.querySelectorAll('.limsec,.limrow')].forEach(n=>n.remove());
+    [...lista.querySelectorAll('.limsec,.limrow')].forEach(n=>n.remove());
     const antes = form.querySelector('.limfoot'); if(antes) antes.remove();
     secao('Dia a dia', false); secao('Fixos', true);
     form.appendChild(foot); somar();
@@ -4114,7 +4120,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-24b';
+const APP_VERSAO = '2026-12-24c';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
