@@ -992,6 +992,41 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
 .bcread i.pv{background:var(--line-strong)}
 .bcsvg{cursor:crosshair;user-select:none;-webkit-user-select:none}
 .bcsel{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink-3);pointer-events:none}
+
+/* orçamento: linhas compactas e editor de limites */
+.blin{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.bgn + .blin,.objaj + .blin{border-top:0}
+.blin.unset .ico{width:36px;height:36px;flex:none;background:none;outline:2px dashed var(--line-strong);outline-offset:-2px;color:var(--ink-3);display:flex;align-items:center;justify-content:center}
+.blin:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+.blin .ico{width:36px;height:36px;flex:none}
+.blmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.bll1{display:flex;align-items:baseline;gap:6px}
+.bln{flex:1;min-width:0;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blv{font:600 14.5px var(--f-mono);white-space:nowrap}
+.blde{font:500 12px var(--f-mono);color:var(--ink-3);white-space:nowrap}
+.blin.over .blv{color:var(--crit)}
+.bll2{display:flex;align-items:center;gap:10px}
+.bll2 .btrack{flex:1;height:6px;position:relative}
+.bls{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.bls.neg{color:var(--crit);font-weight:600} .bls.warn{color:var(--warn);font-weight:600} .bls.ok{color:var(--pos)}
+button.objaj{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--surface-2);padding:10px 12px;margin:4px 0 8px;font-size:13px;color:var(--ink-2);cursor:pointer}
+button.objaj b{color:var(--ink);text-decoration:underline;text-underline-offset:3px;flex:none}
+#limDlg{width:min(520px,calc(100vw - 32px))}
+#lForm .fnote{margin:0 0 6px}
+.limsec{font:600 15px var(--hf);margin:16px 0 4px}
+.limrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.limrow .ico{width:32px;height:32px;flex:none}
+.limn{flex:1;min-width:0}
+.limc{font-weight:600;font-size:14px}
+.limsub{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:2px}
+.limlink{all:unset;cursor:pointer;font-size:12px;color:var(--ink-3);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
+.limlink:hover{color:var(--ink)}
+.limrow .moneybox{width:120px;flex:none}
+.limfoot{position:sticky;bottom:-22px;background:var(--surface);margin:12px -22px -22px;padding:12px 22px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.lfl{font-size:13.5px;color:var(--ink-2)} .lfl b{font-family:var(--f-mono);color:var(--ink)}
+.lfo{font-size:13px;font-weight:600} .lfo.pos{color:var(--pos)} .lfo.neg{color:var(--crit)}
+.limfoot .btn{align-self:stretch;min-height:44px}
+@media(max-width:760px){ .limfoot{bottom:-20px;margin:12px -16px -20px;padding:12px 16px calc(14px + env(safe-area-inset-bottom))} }
 </style>
 
 <div class="wrap">
@@ -1069,7 +1104,6 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
     <section class="budgetsec" id="budgetSec">
       <div class="sechead">
         <div><h2 id="bTitle">Orçamento do mês</h2><span class="note" id="bNote"></span></div>
-        <button class="btn ghost tiny" id="bReset">voltar às sugestões</button>
       </div>
       <div class="panel big bobj" id="bObj"></div>
       <div class="invsum bsum" id="bSum"></div>
@@ -1082,7 +1116,7 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
       </div>
       <div class="balerts hidden" id="bAlerts"></div>
       <div class="panel big">
-        <div class="phead"><div><h2>Por categoria</h2><span class="note" id="bRef"></span></div></div>
+        <div class="phead"><div><h2>Por categoria</h2><span class="note" id="bRef"></span></div><button class="btn ghost tiny" id="bEdit" type="button">editar limites</button></div>
         <div id="budget"></div>
       </div>
     </section>
@@ -1221,6 +1255,10 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
   <p class="fnote" id="pAjuda"></p>
   <div class="row"><button type="button" class="btn" id="pPick">Escolher prints</button><input type="file" id="pFile" accept="image/*" multiple class="hidden"><span class="fnote" id="pStatus" role="status"></span></div>
   <div id="pReview"></div>
+</dialog>
+<dialog class="dlg" id="limDlg" aria-labelledby="lTitle">
+  <div class="dhead"><h2 id="lTitle">Seus limites</h2><button type="button" class="fixdel" id="lClose" aria-label="Fechar">×</button></div>
+  <form id="lForm"></form>
 </dialog>
 <dialog class="dlg wide" id="catDlg" aria-labelledby="cdTitle">
   <div class="dhead"><h2 id="cdTitle">Categoria</h2><button type="button" class="fixdel" id="cdClose" aria-label="Fechar">×</button></div>
@@ -3079,6 +3117,66 @@ function renderBudgetChart(o){
   bs.appendChild(lg);
 }
 
+let BUD_CTX = null;
+function openLimites(foco){
+  ensureBudget();
+  const ctx = BUD_CTX || {sug: suggestedLimits(curMonth==='ALL' ? ymOf(new Date()) : curMonth), diaPlan: null};
+  const form = $('#lForm'); form.innerHTML = '';
+  form.appendChild(el('p','fnote','Valem para todos os meses até você mudar. Deixe vazio para não ter limite. A média é dos últimos meses fechados, só como referência.'));
+  const cats = Object.keys(CATS).filter(c=> !EXPENSE_EXCLUDE.includes(c) && c !== UNSET);
+  const estado = cats.map(c=>{
+    const custom = BUDGET.limits[c] != null;
+    return {cat:c, fixo:isFixo(c), v: custom ? BUDGET.limits[c] : (ctx.sug.limits[c]||0), media: ctx.sug.limits[c]||0};
+  });
+  const foot = el('div','limfoot');
+  const somar = ()=>{
+    const dia = estado.filter(x=>!x.fixo).reduce((a,x)=>a+(+x.v||0),0), fx = estado.filter(x=>x.fixo).reduce((a,x)=>a+(+x.v||0),0);
+    foot.innerHTML = '';
+    const l = el('div','lfl');
+    l.append(el('span',null,'Dia a dia '), el('b',null,reais(dia)), el('span',null,' · fixos '), el('b',null,reais(fx)));
+    foot.appendChild(l);
+    if(ctx.diaPlan != null){
+      const livre = (ctx.fixLivre != null ? ctx.fixLivre - Math.max(fx, ctx.fixSpent||0) : ctx.diaPlan);
+      const d = livre - dia;
+      foot.appendChild(el('div','lfo '+(d<0?'neg':'pos'), 'O objetivo deixa '+reais(livre)+' para o dia a dia: '+(Math.abs(d)<1 ? 'fechou certinho' : d>0 ? 'sobram '+reais(d) : 'passou '+reais(-d))));
+    }
+  };
+  const secao = (titulo, fixo) => {
+    form.appendChild(el('div','limsec', titulo));
+    estado.filter(x=>x.fixo===fixo).sort((a,b)=> b.media-a.media || a.cat.localeCompare(b.cat)).forEach(x=>{
+      const m = catMeta(x.cat);
+      const r = el('div','limrow'); r.dataset.cat = x.cat;
+      r.appendChild(icoEl(m.i, m.c, 18));
+      const nm = el('div','limn'); nm.appendChild(el('div','limc', x.cat));
+      const sub = el('div','limsub');
+      if(x.media > 0){ const mb = el('button','limlink','média '+reais(x.media)); mb.type='button'; mb.title='usar a média'; mb.onclick = ()=>{ x.v = x.media; inp.value = Math.round(x.media); somar(); }; sub.appendChild(mb); }
+      const tb = el('button','limlink', fixo ? 'é fixo · mudar' : 'é dia a dia · mudar'); tb.type='button';
+      tb.onclick = ()=>{ x.fixo = !x.fixo; desenhar(); };
+      sub.appendChild(tb); nm.appendChild(sub); r.appendChild(nm);
+      const box = el('label','moneybox small'); box.appendChild(el('span','cur','R$'));
+      const inp = document.createElement('input'); inp.type='number'; inp.min='0'; inp.step='10'; inp.inputMode='decimal'; inp.placeholder='—';
+      inp.setAttribute('aria-label','Limite de '+x.cat);
+      if(x.v > 0) inp.value = Math.round(x.v);
+      inp.oninput = ()=>{ x.v = parseFloat(inp.value) || 0; somar(); };
+      box.appendChild(inp); r.appendChild(box);
+      form.appendChild(r);
+    });
+  };
+  const desenhar = ()=>{
+    [...form.querySelectorAll('.limsec,.limrow')].forEach(n=>n.remove());
+    const antes = form.querySelector('.limfoot'); if(antes) antes.remove();
+    secao('Dia a dia', false); secao('Fixos', true);
+    form.appendChild(foot); somar();
+    const ok = el('button','btn','salvar limites'); ok.type='submit'; foot.appendChild(ok);
+  };
+  desenhar();
+  form.onsubmit = e => { e.preventDefault();
+    estado.forEach(x=>{ setLimit(x.cat, Math.max(0, Math.round(+x.v||0))); if(x.fixo !== isFixo(x.cat)) setFixo(x.cat, x.fixo); });
+    $('#limDlg').close(); renderBudget(); };
+  $('#limDlg').showModal();
+  if(foco){ const r = form.querySelector('.limrow[data-cat="'+CSS.escape(foco)+'"]'); if(r){ r.scrollIntoView({block:'center'}); r.querySelector('input').focus({preventScroll:true}); } }
+}
+
 function renderBudget(){
   const sec = $('#budgetSec');
   if(curMonth==='ALL'){ sec.classList.add('hidden'); return; }
@@ -3139,7 +3237,7 @@ function renderBudget(){
   $('#bNote').textContent = live
     ? 'hoje é '+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+' · faltam '+left+' dia'+(left>1?'s':'')+(cov && m > cov ? ' · compras no crédito entram quando você importar a fatura' : '')
     : 'como o mês fechou contra os limites';
-  $('#bRef').textContent = sug.ref.length ? 'limites sugeridos pela mediana de '+sug.ref.map(monthLabel).join(', ')+' — mude o que quiser' : 'defina os limites que quiser';
+  $('#bRef').textContent = 'toque numa categoria para mudar o limite';
 
   // gasto acumulado dia a dia contra o orçamento, com a previsão até o fim do mês
   const varProj = !live ? vari.spent : daily > 0 ? vari.spent + daily*(days-day) : vari.spent/pace;
@@ -3247,60 +3345,47 @@ function renderBudget(){
   };
   const linha = x=>{
     const meta = catMeta(x.cat);
-    const row = el('div','brow');
-    const nm = el('div','bname');
-    nm.appendChild(icoEl(meta.i, meta.c, 20));
-    const nt = el('div'); nt.style.minWidth='0';
-    const tg = el('button','bk btipo', x.fixo ? 'fixo · mover para dia a dia' : 'dia a dia · mover para fixos'); tg.type = 'button';
-    tg.onclick = ()=>{ setFixo(x.cat, !x.fixo); renderBudget(); };
-    nt.append(el('div','bn', x.cat), tg);
-    nm.appendChild(nt);
-    const mid = el('div','bmid');
+    const row = el('button','blin'+(x.st==='over'?' over':'')); row.type = 'button';
+    row.setAttribute('aria-label', x.cat+': '+reais(x.spent)+(x.limit>0 ? ' de '+reais(x.limit) : ', sem limite')+'. Editar limite');
+    row.appendChild(icoEl(meta.i, meta.c, 20));
+    const mid = el('div','blmid');
+    const l1 = el('div','bll1');
+    l1.append(el('span','bln', x.cat), el('span','blv', reais(x.spent)), el('span','blde', x.limit>0 ? 'de '+reais(x.limit) : ''));
     const tr = el('div','btrack'); const f = el('div');
-    f.style.width = Math.min(100, x.r*100)+'%'; f.style.background = x.st==='over' ? 'var(--crit)' : meta.c;
+    f.style.width = Math.min(100, x.limit>0 ? x.r*100 : 0)+'%'; f.style.background = x.st==='over' ? 'var(--crit)' : meta.c;
     tr.appendChild(f);
-    if(live){ const mk = el('div','bmark'); mk.style.left = (pace*100)+'%'; tr.appendChild(mk); }
+    if(live && x.limit>0 && !x.fixo){ const mk = el('div','bmark'); mk.style.left = (pace*100)+'%'; tr.appendChild(mk); }
     const rest = x.limit - x.spent;
-    const info = el('div','binfo');
-    const lt = x.limit<=0 ? el('span','bleft','sem limite — coloque um ao lado se quiser')
-      : el('span','bleft'+(rest<0?' neg':''), rest>=0 ? 'sobram '+reais(rest) : reais(-rest)+' acima do limite');
-    info.append(lt, el('span','bpct', Math.round(x.r*100)+'%'));
-    mid.append(tr, info);
-    const right = el('div','bval');
-    right.append(el('span','bs', reais(x.spent)), el('span','bde','de'));
-    const mbx = el('label','moneybox small');
-    mbx.appendChild(el('span','cur','R$'));
-    const li = document.createElement('input'); li.type='number'; li.step='50'; li.min='0'; li.value = Math.round(x.limit);
-    li.setAttribute('aria-label','Limite de '+x.cat);
-    if(x.custom) li.title = 'você mudou este limite — a sugestão é '+reais(sug.limits[x.cat]||0);
-    li.onchange = ()=>{ const v = parseFloat(li.value); setLimit(x.cat, isNaN(v) ? null : Math.max(0,v)); renderBudget(); };
-    mbx.appendChild(li);
-    const [lbl, cls] = STATUS[x.st];
-    right.append(mbx, el('span','bpill '+cls, lbl));
-    row.append(nm, mid, right);
+    const st2 = x.limit<=0 ? ['sem limite','']
+      : x.st==='paid' ? ['pago','ok']
+      : rest<0 ? [reais(-rest)+' acima', 'neg']
+      : x.st==='warn' ? ['sobram '+reais(rest)+' · '+Math.round(x.r*100)+'%', 'warn']
+      : ['sobram '+reais(rest), ''];
+    const l2 = el('div','bll2'); l2.append(tr, el('span','bls '+st2[1], st2[0]));
+    mid.append(l1, l2);
+    row.appendChild(mid);
+    row.onclick = ()=> openLimites(x.cat);
     listBox.appendChild(row);
   };
   const blocoUnset = ()=>{
     if(unset <= 0) return;
     const n = list.filter(t=>effective(t).cat===UNSET && t.amount>0).length;
-    const u = el('div','bunset');
+    const u = el('button','blin unset'); u.type = 'button';
     const ic = el('span','ico dashed'); ic.innerHTML = svgIcon('duvida', 20);
-    const tx = el('div'); tx.style.flex='1 1 240px';
-    tx.append(el('div','bn', 'A classificar · '+brl(unset)), el('div','bk', n+' lançamento'+(n>1?'s':'')+' sem categoria contam no total, mas em nenhum limite.'));
-    const go = el('button','btn ghost tiny','classificar agora');
-    go.onclick = ()=>{ catFilter = UNSET; $('#catFilter').value = UNSET; renderTable(txOfMonth(curMonth));
-      goPage('lancamentos'); };
-    u.append(ic, tx, go);
+    const mid = el('div','blmid');
+    const l1 = el('div','bll1'); l1.append(el('span','bln','A classificar'), el('span','blv', reais(unset)));
+    mid.append(l1, el('div','bls warn', n+' lançamento'+(n>1?'s':'')+' sem categoria · toque para classificar'));
+    u.append(ic, mid);
+    u.onclick = ()=>{ catFilter = UNSET; $('#catFilter').value = UNSET; renderTable(txOfMonth(curMonth)); goPage('lancamentos'); };
     listBox.appendChild(u);
     };
+  BUD_CTX = {sug, diaPlan: st ? diaPlan : null, fixLivre: st ? receita - st.porMes : null, fixSpent: fix.spent};
   grupo('Dia a dia', st ? 'o que sobra depois dos fixos e do objetivo' : 'o que depende de você no mês', varRows, {plan: diaPlan, spent: vari.spent});
-  // os limites das categorias somam diferente do que o objetivo deixa: um toque ajusta todos na proporção
+  // os limites somam diferente do que o objetivo deixa: avisa e leva ao editor
   if(st && varRows.length && Math.abs(vari.plan - diaPlan) >= 50){
-    const aj = el('div','objaj');
-    aj.appendChild(el('span',null,'Os limites do dia a dia somam '+reais(vari.plan)+', e o objetivo deixa '+reais(diaPlan)+'.'));
-    const b = el('button','btn ghost tiny','ajustar limites'); b.type='button';
-    b.onclick = ()=>{ const f = vari.plan>0 ? diaPlan/vari.plan : 0; varRows.forEach(x=> setLimit(x.cat, Math.max(0, Math.round(x.limit*f/10)*10))); renderBudget(); };
-    aj.appendChild(b);
+    const aj = el('button','objaj'); aj.type = 'button';
+    aj.append(el('span',null, 'Seus limites do dia a dia somam '+reais(vari.plan)+', e o objetivo deixa '+reais(diaPlan)+'.'), el('b',null,'editar'));
+    aj.onclick = ()=> openLimites();
     listBox.insertBefore(aj, listBox.querySelector('.bgroup').nextSibling.nextSibling);
   }
   blocoUnset();
@@ -3988,7 +4073,8 @@ $('#gForm').onsubmit = saveGasto;
 $('#gClose').onclick = ()=> $('#gastoDlg').close();
 $('#aClose').onclick = ()=> $('#atalhoDlg').close();
 $('#cdClose').onclick = ()=> $('#catDlg').close();
-$('#bReset').onclick = ()=>{ ensureBudget(); Object.keys(BUDGET.limits).filter(isLimitKey).forEach(c=>{ BUDGET.limits[c] = null; BUDGET.at[c] = nowIso(); }); saveBudget(); renderBudget(); };
+$('#lClose').onclick = ()=> $('#limDlg').close();
+$('#bEdit').onclick = ()=> openLimites();
 
 /* ============================ páginas ============================
    Quatro páginas, como abas de app. A página fica no endereço (#orcamento…) para o
@@ -4020,7 +4106,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-23c';
+const APP_VERSAO = '2026-12-24a';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
