@@ -50,7 +50,7 @@ Antes de mandar, teste o CSV no app (veja "Testar" abaixo): ele deve mostrar "N 
 
 ## Mudar o app
 
-1. Trabalhe numa branch nova a partir da `main`, nunca direto na `main`: a `main` é o site no ar.
+1. Trabalhe numa branch nova a partir da `main`, nunca direto na `main`: a `main` é o site no ar. Em toda mudança do app, troque `APP_VERSAO` no `index.html` (por exemplo, `2026-12-23b`). É ela que faz o iPhone perceber a versão nova e recarregar sozinho. Sem a troca, o app da Tela de Início pode ficar na versão antiga.
 2. Edite o `index.html`. Mantenha o estilo do código: comentários curtos em português explicando o porquê.
 3. **Testar:** o navegador da nuvem não alcança cdnjs. Baixe o SheetJS com `npm i xlsx@0.18.5` numa pasta temporária e, no Playwright, troque a URL `xlsx.full` pelo arquivo local com `page.route`. Abra a página com "Ver com dados de exemplo" (`#demoBtn`) ou importe um arquivo com `page.setInputFiles('#file', ...)`. Leia `TX` com `page.evaluate`. Confira que não houve `pageerror` e tire prints no celular (390×844) e no computador, nos modos claro e escuro.
 4. Faça o commit, o push e abra o pull request. Diga a ele que o site só muda depois do merge, e que no iPhone pode ser preciso fechar e abrir o app de novo.

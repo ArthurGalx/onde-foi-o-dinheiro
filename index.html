@@ -3867,6 +3867,29 @@ document.addEventListener('click', e => { if(!e.target.closest('#fab')) fabSet(f
 $('#moreDemo').onclick = ()=> $('#demoBtn').click();
 goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.get('c6.page') || 'inicio'), true);
 
+/* ============================ versão nova ============================
+   O iPhone e o GitHub Pages guardam a página por um tempo, e o app da Tela de Início
+   podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
+   com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
+   por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
+const APP_VERSAO = '2026-12-23a';
+let checandoVersao = false;
+async function checarVersao(){
+  if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
+  checandoVersao = true;
+  try{
+    const r = await fetch(location.pathname + '?nv=' + Date.now(), {cache:'no-store'});
+    const m = /const APP_VERSAO = '([^']+)'/.exec(await r.text());
+    // só recarrega uma vez por versão, para nunca entrar em ciclo
+    if(m && m[1] !== APP_VERSAO && sessionStorage.getItem('grao.recarregou') !== m[1]){
+      sessionStorage.setItem('grao.recarregou', m[1]);
+      location.replace(location.pathname + '?v=' + encodeURIComponent(m[1]) + location.hash);
+    }
+  }catch(e){} finally { checandoVersao = false; }
+}
+checarVersao();
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') checarVersao(); });
+
 /* painéis recolhíveis — o estado fica salvo */
 (function(){
   const KEY = 'c6.open.v2';
