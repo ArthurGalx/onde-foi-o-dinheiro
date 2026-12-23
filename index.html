@@ -971,6 +971,8 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
 .objlin{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .objlin .ov{font:500 14px var(--f-mono);white-space:nowrap}
 .objlin.tot{border-bottom:0;font-weight:700}
+.objlin.edit{cursor:pointer}
+.objlin.edit span:first-child{text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:3px}
 .objlin.tot .ov{font-weight:700;color:var(--pos)}
 .objlin.tot.neg .ov{color:var(--crit)}
 .objmsg{margin-top:10px;padding:11px 13px;font-size:13.5px;line-height:1.45}
@@ -2831,12 +2833,15 @@ function renderObjetivo(ctx){
   const iV = campo('quero ter investido (R$)', 'number', o ? o.valor : '', 'ex.: 50000');
   const iA = campo('até', 'month', o ? o.ate : (new Date().getFullYear()+1)+'-12');
   const iB = campo('tenho investido hoje (R$)', 'number', o ? Math.round(ctx.st ? ctx.st.hoje : o.base) : '', 'ex.: 10000');
+  const rAtual = +((BUDGET.limits||{})['obj:renda'] || 0);
+  const iR = campo('ganho por mês, no mínimo (R$)', 'number', rAtual > 0 ? rAtual : '', 'vazio = média dos meses');
   const ok = el('button','btn tiny','salvar'); ok.type='submit'; form.appendChild(ok);
   form.appendChild(el('p','fnote','O que você lançar como Investimento depois de hoje soma sozinho. Rendimento não entra: de vez em quando, atualize o quanto tem hoje.'));
   form.onsubmit = e => { e.preventDefault();
     const v = parseFloat(iV.value), b = parseFloat(iB.value);
     if(!(v>0) || !/^\d{4}-\d{2}$/.test(iA.value)) return;
-    setObjetivo({valor:v, ate:iA.value, base: b>0 ? b : 0, baseEm: ymd(new Date())});
+    const rr = parseFloat(iR.value);
+    setObjetivo({valor:v, ate:iA.value, base: b>0 ? b : 0, baseEm: ymd(new Date()), renda: rr>0 ? rr : null});
     renderBudget(); };
   box.appendChild(form);
   if(!o) return;
@@ -2853,7 +2858,8 @@ function renderObjetivo(ctx){
   // conta do mês: o que entra paga os fixos e a meta; o resto é o dia a dia
   const conta = el('div','objconta');
   const lin = (rot, v, cls) => { const r = el('div','objlin'+(cls?' '+cls:'')); r.append(el('span',null,rot), el('span','ov', (v<0?'− ':'')+reais(Math.abs(v)))); conta.appendChild(r); };
-  lin(ctx.live ? 'Entra no mês (esperado)' : 'Entrou no mês', ctx.receita);
+  lin(ctx.live ? (ctx.rendaMin > 0 ? 'Entra no mês (sua renda mínima)' : 'Entra no mês (média · toque para mudar)') : 'Entrou no mês', ctx.receita);
+  if(ctx.live){ const r0 = conta.lastChild; r0.classList.add('edit'); r0.onclick = ()=>{ form.classList.remove('hidden'); iR.focus(); }; }
   lin(ctx.fixPlan > ctx.fixLimite + 0.5 ? 'Fixos (passaram do previsto)' : 'Fixos', -ctx.fixPlan);
   lin('Guardar para o objetivo', -st.porMes);
   lin('Limite do dia a dia no mês', ctx.livre, 'tot'+(ctx.livre<0?' neg':''));
@@ -3227,7 +3233,9 @@ function renderBudget(){
     : daily > 0 ? spent + fixedLeft + daily * (days - day)
     : rows.reduce((a,x)=> a + (x.fixo ? Math.max(x.spent, x.limit) : x.spent/pace), 0) + unset/pace;
   const t = totals(list);
-  const receita = live ? Math.max(t.receita, sug.receita) : t.receita;
+  // no mês corrente vale a renda mínima que você informou; sem ela, a mediana dos meses anteriores
+  const rendaMin = +((BUDGET && BUDGET.limits && BUDGET.limits['obj:renda']) || 0);
+  const receita = live ? (rendaMin > 0 ? rendaMin : Math.max(t.receita, sug.receita)) : t.receita;
   // a meta é de guardar: o que for para investimento conta a favor
   const sobra = receita - proj;
   const nomeMes = monthName(m);
@@ -3247,7 +3255,7 @@ function renderBudget(){
   const fixConta = Math.max(fix.plan, fix.spent);
   const livre = st ? receita - fixConta - st.porMes : null;
   const diaPlan = st ? Math.max(0, livre) : vari.plan;
-  renderObjetivo({st, live, receita, fixPlan: fixConta, fixLimite: fix.plan, livre, proj});
+  renderObjetivo({st, live, receita, rendaMin, fixPlan: fixConta, fixLimite: fix.plan, livre, proj});
   renderBudgetChart({m, days, day, live, plan: diaPlan, spent: vari.spent, proj: varProj, remaining: diaPlan - vari.spent, left, list, only: t=>!isFixo(effective(t).cat), fix});
 
   // destaque
@@ -4106,7 +4114,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-24a';
+const APP_VERSAO = '2026-12-24b';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
