@@ -18,9 +18,15 @@ Fale com ele em português, com frases curtas e sem jargão.
 - **Visual:** segue o design system "Marca pessoal - Arthur Galdino" (artifact `https://claude.ai/artifact/5BMRAmeRnij2cWJ72XKTxS`). Leia o `project/README.md` dele antes de mexer em cor ou fonte. As cores ficam nas variáveis CSS do começo do `index.html`. Texto sempre em `marinho` ou `chumbo`. O `azul-claro` é para blocos e nunca para texto. No máximo uma cor quente por peça. Sem degradê nem sombra forte. Por cima disso vem um tema em pixel, parente do app Rumo dele: cantos em degrau feitos com `box-shadow` (variáveis `--px` e `--pxk`), nenhum canto arredondado, fonte Pixelify Sans nos títulos, abas e botões, e ícones do Pixelarticons gratuito (`ICONS`). Os números continuam em IBM Plex Mono, para ler fácil. Nas janelas, a barra do título (`.dhead`) fica presa no alto, para o X estar sempre à vista no celular.
 - **Supabase:** os arquivos `supabase*.sql` montam as tabelas e a função `registrar_gasto`, usada pelo atalho do iPhone. A GitHub Action `.github/workflows` faz uma consulta a cada 3 dias para o projeto gratuito não pausar.
 
-## Lançar prints da fatura aberta
+## Lançar por print, no próprio app
 
-Quando ele mandar prints da tela "Fatura do cartão" do app do C6:
+O botão **"+ print"**, ao lado de "+ lançamento", lê prints com OCR (Tesseract.js, baixado do jsDelivr só no primeiro uso) dentro do navegador: a imagem não sai do aparelho. A pessoa escolhe se o print é da **Fatura do cartão** ou de **Pix ou débito**, escolhe um ou vários prints e confere tudo numa lista editável antes de salvar. O que aparece em dois prints (tela rolada) conta uma vez só, e o que já está no app (mesma data e valor) vem desmarcado. Fatura vira provisório `source:'print'`, que casa com a fatura; conta vira `source:'printconta'`, que casa com o extrato. O código fica na seção "lançar por print" do `index.html` (`printRows`, `printParse`, `printMerge`, `savePrints`).
+
+Para testar sem internet: `npm i tesseract.js@5.1.1 @tesseract.js-data/por@1.0.0` numa pasta temporária e, no Playwright, sirva `tesseract.min.js`, `worker.min.js`, os arquivos do `tesseract.js-core` e o `por.traineddata.gz` com `context.route`.
+
+## Lançar prints da fatura aberta pelo chat
+
+Se ele preferir mandar os prints aqui no chat. Quando ele mandar prints da tela "Fatura do cartão" do app do C6:
 
 1. **Leia todas as linhas.** Anote data, descrição exatamente como está escrita, valor e parcela ("Parcela 1 de 3" vira `1/3`).
 2. **Ano:** o print mostra só dia e mês. Use o ano da compra: em uma fatura de janeiro, compras de novembro e dezembro são do ano anterior.
