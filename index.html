@@ -451,6 +451,7 @@ body[data-page="mais"] .page[data-page="mais"]{display:block;animation:pagein .1
 /* sem dados: só a importação. Com dados: ela mora na página "Mais" */
 .tabs{display:none}
 body.has-data .tabs{display:flex}
+@media(max-width:640px){body.has-data .wrap{padding-bottom:170px}}
 body.has-data:not([data-page="mais"]) #import{display:none}
 body[data-page="mais"] #monthBar{display:none}
 body.has-data .top .sub{display:none}
@@ -897,6 +898,47 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
 }
 
 
+
+/* orçamento: o número que importa e o gráfico do mês */
+.bchart{display:block}
+.bchead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.bchead > div:first-child{min-width:0}
+.bcv{font:700 34px var(--f-display);letter-spacing:-.03em;margin-top:6px;line-height:1}
+.bcv.pos{color:var(--pos)} .bcv.neg{color:var(--crit)}
+.bcd{font-size:13px;color:var(--ink-3);margin-top:6px}
+.bcright{text-align:right}
+.bcp{font:600 17px var(--f-mono);margin-top:5px;white-space:nowrap}
+.bcp.pos{color:var(--pos)} .bcp.neg{color:var(--crit)}
+.bcsvg{position:relative;height:180px}
+.bcsvg svg{display:block;width:100%;height:100%;overflow:visible}
+.bclab{position:absolute;left:0;transform:translateY(-130%);font:500 11px var(--f-mono);color:var(--ink-2);background:var(--surface);padding:0 3px}
+.bctoday{position:absolute;bottom:-2px;transform:translate(-50%,100%);font:500 10.5px var(--f-mono);color:var(--ink-3)}
+.bcaxis{display:flex;justify-content:space-between;font:500 10.5px var(--f-mono);color:var(--ink-3);margin-top:4px}
+.bclegend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12.5px;color:var(--ink-2)}
+.bclegend .k{display:inline-flex;align-items:center;gap:6px}
+.bclegend i{display:inline-block;width:14px;height:3px}
+.bclegend i.g{background:var(--bar);height:4px}
+.bclegend i.o{background:repeating-linear-gradient(90deg,var(--ink-2) 0 5px,transparent 5px 8px)}
+.bclegend i.pc{background:repeating-linear-gradient(90deg,var(--crit) 0 4px,transparent 4px 7px)}
+.bclegend i.pp{background:repeating-linear-gradient(90deg,var(--pos) 0 4px,transparent 4px 7px)}
+.bclegend i.pv{background:var(--line-strong)}
+
+/* botão + flutuante: só no celular */
+.fab{display:none}
+@media(max-width:640px){
+  .controls{flex-wrap:wrap}
+  .controls .months{flex:1 1 100%}
+  .mchip.partial::after{content:none}
+  body.has-data .fab{display:flex;position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:45;width:56px;height:56px;align-items:center;justify-content:center;
+    border:0;background:var(--btn);color:var(--btn-ink);box-shadow:var(--pxk),var(--bev);margin:2px;cursor:pointer}
+  body.has-data .fab svg{width:26px;height:26px;transition:transform .15s}
+  body.fab-open .fab svg{transform:rotate(45deg)}
+  body[data-page="mais"] .fab{display:none}
+  .controls .addgrp{display:none}
+  body.fab-open .controls .addgrp{display:flex;flex-direction:column;align-items:stretch;gap:8px;position:fixed;right:16px;bottom:calc(156px + env(safe-area-inset-bottom));z-index:45}
+  body.fab-open .controls .addgrp .btn{min-height:46px;font-size:15px;padding:0 18px}
+  body.fab-open .controls .addgrp .btn.ghost{background:var(--surface)}
+}
 </style>
 
 <div class="wrap">
@@ -942,7 +984,8 @@ input[type=search]:focus-visible{box-shadow:0 -2px 0 0 var(--bar),0 2px 0 0 var(
     </div>
     <div class="controls" id="monthBar">
       <div class="months" id="months"></div>
-      <span class="addgrp"><button class="btn tiny ghost" id="addPrint">+ print</button><button class="btn tiny addbtn" id="addGasto">+ lançamento</button></span>
+      <span class="addgrp" id="addGrp"><button class="btn tiny ghost" id="addPrint">+ print</button><button class="btn tiny addbtn" id="addGasto">+ lançamento</button></span>
+      <button class="fab" id="fab" type="button" aria-label="Lançar gasto" aria-expanded="false" aria-controls="addGrp"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M11 4h2v16h-2zM4 11h16v2H4z"/></svg></button>
     </div>
 
     <div class="page" data-page="inicio">
@@ -2167,6 +2210,8 @@ function render(){
   all.setAttribute('aria-pressed', String(curMonth==='ALL'));
   all.onclick=()=>{ curMonth='ALL'; render(); };
   mbox.appendChild(all);
+  const sel = mbox.querySelector('[aria-pressed="true"]');
+  if(sel) requestAnimationFrame(()=>{ mbox.scrollLeft = sel.offsetLeft - (mbox.clientWidth - sel.offsetWidth)/2; });
 
   if(!DEMO) VIEW.set('c6.month', curMonth);
   const list = txOfMonth(curMonth);
@@ -2797,6 +2842,86 @@ function suggestedLimits(m){
   return { limits, receita: median(ref.map(mm=>totals(txOfMonth(mm)).receita)), ref };
 }
 
+function cumByDay(list, m, days){
+  // quanto já tinha saído no fim de cada dia (índice 0 = antes do dia 1)
+  const v = new Array(days+1).fill(0);
+  for(const t of list){
+    if(!isExpense(t)) continue;
+    let d = t.date.slice(0,7)===m ? +t.date.slice(8) : (t.date < m ? 1 : days);
+    d = Math.max(1, Math.min(days, d));
+    v[d] += t.amount;
+  }
+  for(let d=1; d<=days; d++) v[d] += v[d-1];
+  return v;
+}
+function renderBudgetChart(o){
+  const {m, days, day, live, plan, spent, proj, remaining, left, list} = o;
+  const bs = $('#bSum'); bs.innerHTML = ''; bs.className = 'bchart panel big';
+  // o número que importa
+  const head = el('div','bchead');
+  const hl = el('div');
+  hl.appendChild(el('div','eyebrow', remaining>=0 ? (live ? 'ainda dá para gastar' : 'sobrou do orçamento') : 'passou do orçamento'));
+  const v = el('div','bcv '+(remaining>=0?'pos':'neg'), reais(Math.abs(remaining)));
+  hl.appendChild(v);
+  hl.appendChild(el('div','bcd', live && remaining>0 ? 'uns '+reais(remaining/left)+' por dia até o dia '+days
+    : live ? 'segure o que não for fixo até o fim do mês' : reais(spent)+' de '+reais(plan)));
+  head.appendChild(hl);
+  if(live){
+    const hr = el('div','bcright');
+    hr.append(el('div','eyebrow','previsão'), el('div','bcp '+(proj>plan?'neg':'pos'), reais(proj)));
+    head.appendChild(hr);
+  }
+  bs.appendChild(head);
+
+  // gráfico
+  const cum = cumByDay(list, m, days);
+  const ms = months();
+  const prevM = ms[ms.indexOf(m)+1];
+  let prev = null;
+  if(prevM){
+    const [py,pm] = prevM.split('-').map(Number); const pd = new Date(py, pm, 0).getDate();
+    const pc = cumByDay(txOfMonth(prevM), prevM, pd);
+    prev = Array.from({length:days+1}, (_,d)=> pc[Math.min(d, pd)]);
+  }
+  const last = live ? day : days;
+  const W = 340, H = 180, L = 4, R = 4, T = 22, B = 20;
+  const top = Math.max(plan, proj, cum[last], prev ? prev[days] : 0, 1) * 1.08;
+  const X = d => L + d/days*(W-L-R);
+  const Y = val => T + (1 - Math.max(0,val)/top)*(H-T-B);
+  const stair = (arr, upto) => { let p = 'M'+X(0)+' '+Y(0); for(let d=1; d<=upto; d++) p += ' H'+X(d-1).toFixed(1)+' V'+Y(arr[d]).toFixed(1); return p+' H'+X(upto).toFixed(1); };
+  const over = proj > plan;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" shape-rendering="crispEdges" role="img" aria-label="Gasto acumulado: ${reais(spent)} de ${reais(plan)}${live?', previsão '+reais(proj):''}">`;
+  // linhas de fundo
+  [0.5,1].forEach(f=>{ const yy = Y(top/1.08*f); svg += `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1"/>`; });
+  if(prev) svg += `<path d="${stair(prev, days)}" fill="none" stroke="var(--line-strong)" stroke-width="2"/>`;
+  // orçamento
+  if(plan>0) svg += `<line x1="${L}" x2="${W-R}" y1="${Y(plan)}" y2="${Y(plan)}" stroke="var(--ink-2)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  // área e linha do gasto
+  const sp = stair(cum, last);
+  svg += `<path d="${sp} V${Y(0)} H${X(0)} Z" fill="var(--bar)" opacity=".14"/>`;
+  svg += `<path d="${sp}" fill="none" stroke="var(--bar)" stroke-width="3"/>`;
+  if(live && last < days){
+    svg += `<line x1="${X(last)}" y1="${Y(cum[last])}" x2="${X(days)}" y2="${Y(proj)}" stroke="${over?'var(--crit)':'var(--pos)'}" stroke-width="2.5" stroke-dasharray="4 4" shape-rendering="auto"/>`;
+    svg += `<rect x="${X(last)-4}" y="${Y(cum[last])-4}" width="8" height="8" fill="var(--bar)"/>`;
+    svg += `<rect x="${X(days)-8}" y="${Y(proj)-4}" width="8" height="8" fill="${over?'var(--crit)':'var(--pos)'}"/>`;
+  }
+  svg += '</svg>';
+  const ch = el('div','bcsvg'); ch.innerHTML = svg;
+  // rótulos em HTML, para a fonte não esticar com o gráfico
+  if(plan>0){ const lb = el('span','bclab', 'orçamento '+reais(plan)); lb.style.top = (Y(plan)/H*100)+'%'; ch.appendChild(lb); }
+  if(live && last < days){ const lt = el('span','bctoday', 'hoje'); lt.style.left = (X(last)/W*100)+'%'; ch.appendChild(lt); }
+  bs.appendChild(ch);
+  const ax = el('div','bcaxis'); ax.append(el('span',null,'dia 1'), el('span',null,'dia '+days)); bs.appendChild(ax);
+
+  const lg = el('div','bclegend');
+  const key = (cls, txt) => { const k = el('span','k'); k.append(el('i',cls), document.createTextNode(txt)); lg.appendChild(k); };
+  key('g', 'gasto '+reais(spent));
+  if(live && last < days) key(over?'pc':'pp', 'previsão');
+  key('o', 'orçamento');
+  if(prev) key('pv', monthName(prevM));
+  bs.appendChild(lg);
+}
+
 function renderBudget(){
   const sec = $('#budgetSec');
   if(curMonth==='ALL'){ sec.classList.add('hidden'); return; }
@@ -2854,20 +2979,8 @@ function renderBudget(){
     : 'como o mês fechou contra os limites';
   $('#bRef').textContent = sug.ref.length ? 'limites sugeridos pela mediana de '+sug.ref.map(monthLabel).join(', ')+' — mude o que quiser' : 'defina os limites que quiser';
 
-  // totais do mês: o orçamento é a soma dos limites
-  const bs = $('#bSum'); bs.innerHTML = '';
-  const bt = (label, v, d, color) => {
-    const c = el('div','invtile');
-    const vv = el('div','v', reais(v)); if(color) vv.style.color = color;
-    c.append(el('div','eyebrow', label), vv);
-    if(d) c.appendChild(el('div','d', d));
-    bs.appendChild(c);
-  };
-  bt('orçamento do mês', plan, 'soma dos limites de '+rows.filter(x=>x.limit>0).length+' categorias');
-  bt(live ? 'gasto até agora' : 'gasto no mês', spent, plan>0 ? Math.round(spent/plan*100)+'% do orçamento' : '', spent>plan ? 'var(--crit)' : '');
-  if(live) bt('previsão de fechamento', proj, proj>plan ? reais(proj-plan)+' acima do orçamento' : reais(plan-proj)+' abaixo do orçamento', proj>plan ? 'var(--crit)' : 'var(--pos)');
-  bt(remaining>=0 ? (live ? 'ainda dá para gastar' : 'sobrou do orçamento') : 'passou do orçamento', Math.abs(remaining),
-     live && remaining>0 ? 'uns '+reais(remaining/left)+' por dia até o dia '+days : '', remaining<0 ? 'var(--crit)' : 'var(--pos)');
+  // gasto acumulado dia a dia contra o orçamento, com a previsão até o fim do mês
+  renderBudgetChart({m, days, day, live, plan, spent, proj, remaining, left, list});
 
   // destaque
   const hero = $('#bHero'); hero.innerHTML='';
@@ -3435,8 +3548,15 @@ function openPop(ev, t){
 /* ============================ tooltip ============================ */
 const tt = $('#tt');
 // janela aberta com showModal fica numa camada acima de tudo — a dica precisa estar dentro dela
-function showTT(e, text){ const host = document.querySelector('dialog[open]') || document.body; if(tt.parentNode !== host) host.appendChild(tt); tt.textContent=text; tt.style.opacity='1'; tt.style.left=(e.clientX+12)+'px'; tt.style.top=(e.clientY-28)+'px'; }
+let ttTimer = null;
+const NO_HOVER = matchMedia('(hover: none)');
+function showTT(e, text){ const host = document.querySelector('dialog[open]') || document.body; if(tt.parentNode !== host) host.appendChild(tt); tt.textContent=text; tt.style.opacity='1';
+  const w = tt.offsetWidth || 160;
+  tt.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, e.clientX+12))+'px'; tt.style.top = Math.max(8, e.clientY-36)+'px';
+  clearTimeout(ttTimer); if(NO_HOVER.matches) ttTimer = setTimeout(hideTT, 1800); }
 function hideTT(){ tt.style.opacity='0'; }
+document.addEventListener('touchstart', hideTT, {passive:true, capture:true});
+window.addEventListener('scroll', hideTT, {passive:true});
 
 /* ============================ export ============================ */
 let downloads = null;
@@ -3696,6 +3816,9 @@ window.addEventListener('hashchange', ()=>{ const h = location.hash.slice(1); if
 window.addEventListener('popstate', ()=>{ const h = location.hash.slice(1); goPage(PAGES.includes(h) ? h : 'inicio', true); });
 document.querySelectorAll('.tab').forEach(a=> a.onclick = e => { e.preventDefault(); goPage(a.dataset.tab); });
 $('#moreAtalho').onclick = ()=> openAtalho();
+const fabSet = open => { document.body.classList.toggle('fab-open', open); $('#fab').setAttribute('aria-expanded', String(open)); };
+$('#fab').onclick = e => { e.stopPropagation(); fabSet(!document.body.classList.contains('fab-open')); };
+document.addEventListener('click', e => { if(!e.target.closest('#fab')) fabSet(false); });
 $('#moreDemo').onclick = ()=> $('#demoBtn').click();
 goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.get('c6.page') || 'inicio'), true);
 
