@@ -1923,6 +1923,8 @@ function seedFixed(){
 
 /* mês de competência: o mês a que o lançamento se refere */
 function mOf(t){
+  // compra parcelada no cartão: cada parcela conta no mês da fatura que a cobra
+  if(t.method==='Crédito' && /^\s*\d+\s*\/\s*([2-9]|\d\d+)\s*$/.test(t.parcela||'') && !/FLASH|BENEF/i.test(t.card||'')) return dueYmOf(t);
   const f = FIXED && FIXED[t.merchant];
   // estornos seguem o mesmo mês da cobrança, senão o par +170/-170 se separa
   if(!f) return t.month;
@@ -2956,15 +2958,22 @@ const isCartao = t => t.method === 'Crédito' && !/FLASH|BENEF/i.test(t.card||''
 // mês em que vence a fatura que cobra este lançamento
 function dueYmOf(t){
   if(t.fatura) return t.fatura;                       // o print do banco disse
-  if(parcN(t) > 1){
-    // parcela antiga: fica na fatura que vence no mês seguinte ao mês de competência dela
-    const [yy,mm] = (t.month||t.date.slice(0,7)).split('-').map(Number);
-    return ymOf(new Date(yy, mm, 1));
-  }
   const d = new Date(t.date+'T12:00:00');
   let c = closingOn(d.getFullYear(), d.getMonth());
   if(d > endOfDay(c)) c = closingOn(d.getFullYear(), d.getMonth()+1);
-  return ymOf(dueAfter(c));
+  const pelaData = ymOf(dueAfter(c));
+  const k = parcN(t);
+  if(k > 1){
+    // o banco lança a parcela com a data da compra (a fatura é a da compra + k-1) ou, como na
+    // anuidade, com a data do mês dela (a fatura é a da data). O mês gravado diz qual: ele é o
+    // mês da fatura (fatura importada) ou o anterior (prints e CSV)
+    const ym = t.month||t.date.slice(0,7), perto = x => x === ym || x === addYm(ym, 1);
+    const daCompra = addYm(pelaData, k-1);
+    if(perto(daCompra)) return daCompra;
+    if(perto(pelaData)) return pelaData;
+    return t.source==='fatura' ? ym : addYm(ym, 1);
+  }
+  return pelaData;
 }
 // parcelas que ainda vão cair: a compra 1/3 avisa que vêm a 2/3 e a 3/3
 function parcelasFuturas(dueYm){
@@ -2989,7 +2998,7 @@ function parcelasFuturas(dueYm){
     for(let j=k+1; j<=N; j++){
       if(grupo.some(t=> parcN(t)>=j)) continue;
       if(addYm(base, j-k) !== dueYm) continue;
-      out.push({id:'proj-'+g.id+'-'+j, date:g.date, month:addYm(g.month||g.date.slice(0,7), j-k), raw:g.raw, merchant:g.merchant, cat:g.cat, sub:g.sub,
+      out.push({id:'proj-'+g.id+'-'+j, date:g.date, month:dueYm, fatura:dueYm, raw:g.raw, merchant:g.merchant, cat:g.cat, sub:g.sub,
                 amount:g.amount, method:'Crédito', parcela:j+'/'+N, proj:true});
     }
   });
@@ -4211,7 +4220,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-26e';
+const APP_VERSAO = '2026-12-26f';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
@@ -4645,7 +4654,7 @@ function savePrints(){
     // parcela 2/3 em diante é cobrada no mês da fatura, não no da compra
     const pm = /^(\d+)\/(\d+)$/.exec(it.parcela||'');
     // "Fevereiro 27" é a fatura que vence em fevereiro e fecha em janeiro: a parcela é de janeiro, como na fatura importada
-    const month = pm && +pm[1] > 1 && printFatura ? addYm(printFatura, -1) : it.date.slice(0,7);
+    const month = pm && +pm[1] > 1 && printFatura ? printFatura : it.date.slice(0,7);
     const amount = it.entrada ? -it.valor : it.valor;
     // "Pix enviado · Maria": como no extrato importado, o nome é o lugar e o tipo vira detalhe
     const partes = it.desc.split(' · ');
