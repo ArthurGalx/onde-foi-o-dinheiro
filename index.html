@@ -1071,7 +1071,9 @@ button.insight{border:0;font:inherit;color:inherit;text-align:left;width:100%;cu
 .insight.open .it::after{content:' ▴'}
 .insight:focus-visible{outline:2px solid var(--accent,var(--ink));outline-offset:2px}
 .mcol{position:relative}
-.mrec{position:absolute;left:50%;transform:translateX(-50%);width:min(100%,62px);height:0;border-top:3px solid var(--pos);pointer-events:auto}
+.mrec{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;background:var(--pos);z-index:2;pointer-events:auto}
+.mrecline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.mrecline polyline{fill:none;stroke:var(--pos);stroke-width:3;stroke-linejoin:round}
 .avgkey .kin::before{content:'';display:inline-block;width:14px;height:0;border-top:3px solid var(--pos);vertical-align:middle;margin-right:6px}
 .avgkey .kavg::before{content:'';display:inline-block;width:14px;height:0;border-top:2px dashed var(--line-strong);vertical-align:middle;margin:0 6px 0 12px}
 </style>
@@ -2686,6 +2688,7 @@ function renderMonthly(ms){
     col.setAttribute('aria-label', monthLabel(d.m)+': gastou '+brl(d.v)+', entrou '+brl(d.rec));
     if(d.m===curMonth) col.appendChild(el('span','lbl', reais(d.v)));
     if(d.rec > 0.5){ const r = el('div','mrec'); r.style.bottom = (d.rec/max*H)+'px'; hoverTT(r, monthLabel(d.m)+' · entrou '+brl(d.rec)); col.appendChild(r); }
+    col._rec = d.rec > 0.5 ? d.rec/max*H : null;
     const st = el('div','mstack'); st.style.height = Math.max(2, d.v/max*H)+'px';
     const byCat = new Map(d.cats.map(c=>[c.cat,c.total]));
     order.forEach(cat=>{
@@ -2700,6 +2703,16 @@ function renderMonthly(ms){
     names.appendChild(el('span', d.m===curMonth?'cur':null, monthLabel(d.m)));
   });
   box.after(names);
+  // linha da receita: liga os pontos de "entrou" de um mês ao outro
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.classList.add('mrecline'); svg.setAttribute('aria-hidden','true');
+  box.appendChild(svg);
+  const desenha = ()=>{
+    const hB = box.clientHeight, pts = [...box.querySelectorAll('.mcol')].filter(c=>c._rec!=null).map(c=> (c.offsetLeft + c.offsetWidth/2).toFixed(1)+','+(hB - c._rec).toFixed(1));
+    svg.setAttribute('viewBox', '0 0 '+box.clientWidth+' '+hB);
+    svg.innerHTML = pts.length > 1 ? '<polyline points="'+pts.join(' ')+'"/>' : '';
+  };
+  requestAnimationFrame(desenha);
+  if(window.ResizeObserver){ if(box._ro) box._ro.disconnect(); box._ro = new ResizeObserver(desenha); box._ro.observe(box); }
   const old = box.parentNode.querySelectorAll('.mnames');
   old.forEach(n=>{ if(n!==names) n.remove(); });
 }
