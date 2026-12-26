@@ -1060,6 +1060,8 @@ button.objaj b{color:var(--ink);text-decoration:underline;text-underline-offset:
 .invok{font-size:12.5px;color:var(--pos);font-weight:600;line-height:1.4}
 .heroprev{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2);line-height:1.45}
 .heroprev b{font-family:var(--f-mono);color:var(--ink)}
+
+.donutnote{text-align:center;margin-top:6px}
 </style>
 
 <div class="wrap">
@@ -2463,10 +2465,10 @@ function renderTiles(t, prev, prevM, list){
   }
   box.appendChild(top);
 
-  renderDonut(spend, S);
+  renderDonut(spend, S, t.gasto, list);
 }
 
-function renderDonut(spend, S){
+function renderDonut(spend, S, liquido, list){
   const box = $('#donut'); box.innerHTML='';
   if(!spend.length){ box.appendChild(el('div','empty','Sem gastos neste mês.')); return; }
   const r = 80, C = 2*Math.PI*r;
@@ -2481,10 +2483,15 @@ function renderDonut(spend, S){
   s += '</g></svg>';
   const d = el('div','donut'); d.innerHTML = s;
   const c = el('div','donutc');
-  c.append(el('div','eyebrow', spend.length+' categoria'+(spend.length>1?'s':'')), el('div','v', reais(S)));
+  // o centro mostra o mesmo total do topo; categoria que ficou negativa (estorno maior que o gasto)
+  // não cabe na rosca, então vira uma nota embaixo
+  const tot = liquido != null ? liquido : S;
+  c.append(el('div','eyebrow', spend.length+' categoria'+(spend.length>1?'s':'')), el('div','v', reais(tot)));
   d.appendChild(c);
+  const neg = list ? byCategory(list).filter(x=>!EXPENSE_EXCLUDE.includes(x.cat) && x.total < -0.5) : [];
   d.querySelectorAll('.seg').forEach(seg=>{ const x = spend[+seg.dataset.i]; hoverTT(seg, x.cat+' · '+brl(x.total)+' · '+pctTxt(x.total/S*100)); });
   box.appendChild(d);
+  if(neg.length) box.appendChild(el('div','fnote donutnote', 'já desconta '+neg.map(x=> reais(-x.total)+' de estorno em '+x.cat).join(' e ')));
 }
 
 function renderCats(list, t, prevM){
@@ -4204,7 +4211,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-26d';
+const APP_VERSAO = '2026-12-26e';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
