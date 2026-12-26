@@ -2467,7 +2467,22 @@ function renderTiles(t, prev, prevM, list){
   const stat = (label, value, cls) => { const d = el('div','hstat'); d.append(el('div','eyebrow', label), el('div','hv'+(cls?' '+cls:''), value)); stats.appendChild(d); };
   stat('entrou', brl(t.receita));
   stat(t.saldo<0 ? 'faltou' : 'sobrou', brl(Math.abs(t.saldo)), t.saldo<0 ? 'neg' : 'pos');
+  if(t.invest > 0.5) stat('investiu', brl(t.invest));
   box.appendChild(stats);
+
+  // "sobrou" conta o que você comprou no mês; o caixa sente as faturas que você pagou nele
+  if(curMonth !== 'ALL' && TX.some(x=>x.method==='Crédito')){
+    const [yy, mm] = curMonth.split('-').map(Number);
+    const doMes = invoiceFor(closingOn(yy, mm-2));                  // vence neste mês: compras do mês anterior
+    const adiant = Object.keys(PAGAS).filter(k=> k > curMonth && PAGAS[k] && PAGAS[k].valor != null && (PAGAS[k].at||'').slice(0,7) === curMonth);
+    const vAd = adiant.reduce((a,k)=> a + PAGAS[k].valor, 0);
+    const vMes = PAGAS[curMonth] && PAGAS[curMonth].valor != null ? PAGAS[curMonth].valor : doMes.total;
+    if(vMes + vAd >= 1){
+      const cx = el('div','heroprev');
+      cx.append('O "sobrou" conta o que você comprou em '+monthName(curMonth)+'. Da conta saíram ', el('b',null,reais(vMes+vAd)), ' em faturas: a que venceu em '+dmy(doMes.due)+' (compras do mês anterior)'+(vAd ? ' e '+(adiant.length>1?'as':'a')+' de '+adiant.map(k=>monthLabel(k)).join(', ')+', paga adiantada' : '')+'.');
+      box.appendChild(cx);
+    }
+  }
 
   // mês em andamento: o que ainda vem (renda e contas fixas que todo mês aparecem e ainda não caíram)
   if(curMonth === ymOf(new Date())){
@@ -2477,12 +2492,14 @@ function renderTiles(t, prev, prevM, list){
       const ant = TX.filter(x=> x.merchant===name && mOf(x) < curMonth);
       if(!ant.length) return;
       const ult = ant.map(mOf).sort().pop();
+      if(ult < addYm(curMonth, -2)) return;              // não aparece há mais de 2 meses: parou
       const v = ant.filter(x=> mOf(x)===ult).reduce((a,x)=>a+x.amount,0);
       if(v > 0) pend.push({name, v});
     });
     const rendaMin = +((BUDGET && BUDGET.limits && BUDGET.limits['obj:renda']) || 0);
     const esperada = rendaMin > 0 ? rendaMin : suggestedLimits(curMonth).receita;
-    const falta = Math.max(0, esperada - t.receita);
+    let falta = Math.max(0, esperada - t.receita);
+    if(falta < Math.max(100, esperada*0.05)) falta = 0;   // diferença pequena: já entrou
     const sai = pend.reduce((a,x)=>a+x.v,0);
     if(falta >= 1 || sai >= 1){
       const pv = el('div','heroprev');
@@ -4247,7 +4264,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-25a';
+const APP_VERSAO = '2026-12-26a';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
