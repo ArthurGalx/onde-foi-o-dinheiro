@@ -1053,6 +1053,13 @@ button.objaj b{color:var(--ink);text-decoration:underline;text-underline-offset:
 .objdet summary .ov{font-family:var(--f-mono);color:var(--pos)} .objdet summary .ov.neg{color:var(--crit)}
 .objdet .objconta{margin-top:8px;border-top:0}
 .objnota{font-size:12.5px;color:var(--ink-3);padding:8px 0 0} .objnota.neg{color:var(--crit)}
+
+/* fatura paga */
+.invpay{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.invpay .moneybox{width:130px}
+.invok{font-size:12.5px;color:var(--pos);font-weight:600;line-height:1.4}
+.heroprev{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2);line-height:1.45}
+.heroprev b{font-family:var(--f-mono);color:var(--ink)}
 </style>
 
 <div class="wrap">
@@ -1565,7 +1572,7 @@ const LS = {
   set(k, v){ try{ const s = JSON.stringify(v); if(localStorage.getItem(k) === s) return; localStorage.setItem(k, s); }catch(e){} cloudDirty(k); },
   del(k){ try{ localStorage.removeItem(k); }catch(e){} cloudDirty(k); }
 };
-const K = { tx:'c6.tx.v2', rules:'c6.rules.v2', over:'c6.over.v2', cats:'c6.cats.v2', files:'c6.files.v2', dismiss:'c6.dismiss.v2', avg:'c6.avg.v2', fixed:'c6.fixed.v2', fixedSeed:'c6.fixedseed.v2', plan:'c6.plan.v2', budget:'c6.budget.v1', deleted:'c6.deleted.v1', cartao:'c6.cartao.v1' };
+const K = { tx:'c6.tx.v2', rules:'c6.rules.v2', over:'c6.over.v2', cats:'c6.cats.v2', files:'c6.files.v2', dismiss:'c6.dismiss.v2', avg:'c6.avg.v2', fixed:'c6.fixed.v2', fixedSeed:'c6.fixedseed.v2', plan:'c6.plan.v2', budget:'c6.budget.v1', deleted:'c6.deleted.v1', cartao:'c6.cartao.v1', pagas:'c6.pagas.v1' };
 
 const deaccent = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const norm = s => deaccent(String(s||'')).toUpperCase().replace(/\s+/g,' ').trim();
@@ -1887,6 +1894,7 @@ let FIXED = LS.get(K.fixed, null);        // merchant -> {cutoff}: contas fixas 
 // dias da fatura do cartão (o C6 dele fecha ~22 e vence dia 1); `at` decide quem vence ao sincronizar
 const CARTAO_PADRAO = {fecha:22, vence:1, at:''};
 let CARTAO = LS.get(K.cartao, null) || Object.assign({}, CARTAO_PADRAO);
+let PAGAS = LS.get(K.pagas, {});   // 'AAAA-MM' do vencimento -> {valor, at}: faturas que você marcou como pagas
 let BUDGET = LS.get(K.budget, null);      // {limits:{categoria:valor}, meta}: orçamento do mês
 
 // aluguel, condomínio, luz e o crédito do vale-refeição caem perto da virada
@@ -2461,6 +2469,31 @@ function renderTiles(t, prev, prevM, list){
   stat(t.saldo<0 ? 'faltou' : 'sobrou', brl(Math.abs(t.saldo)), t.saldo<0 ? 'neg' : 'pos');
   box.appendChild(stats);
 
+  // mês em andamento: o que ainda vem (renda e contas fixas que todo mês aparecem e ainda não caíram)
+  if(curMonth === ymOf(new Date())){
+    const pend = [];
+    Object.keys(FIXED||{}).forEach(name=>{
+      if(TX.some(x=> x.merchant===name && mOf(x)===curMonth)) return;
+      const ant = TX.filter(x=> x.merchant===name && mOf(x) < curMonth);
+      if(!ant.length) return;
+      const ult = ant.map(mOf).sort().pop();
+      const v = ant.filter(x=> mOf(x)===ult).reduce((a,x)=>a+x.amount,0);
+      if(v > 0) pend.push({name, v});
+    });
+    const rendaMin = +((BUDGET && BUDGET.limits && BUDGET.limits['obj:renda']) || 0);
+    const esperada = rendaMin > 0 ? rendaMin : suggestedLimits(curMonth).receita;
+    const falta = Math.max(0, esperada - t.receita);
+    const sai = pend.reduce((a,x)=>a+x.v,0);
+    if(falta >= 1 || sai >= 1){
+      const pv = el('div','heroprev');
+      pv.appendChild(document.createTextNode('Ainda vem este mês: '));
+      if(falta >= 1){ pv.append('entra ', el('b',null,reais(falta))); }
+      if(falta >= 1 && sai >= 1) pv.append(' · ');
+      if(sai >= 1){ pv.append('sai ', el('b',null,reais(sai)), ' em fixas ('+pend.map(x=>pretty(x.name)).join(', ')+')'); }
+      box.appendChild(pv);
+    }
+  }
+
   renderDonut(spend, S);
 }
 
@@ -2942,22 +2975,53 @@ function dueAfter(close){
   }
 }
 const parcN = t => { const m = /^(\d+)\s*\/\s*(\d+)$/.exec(String(t.parcela||'').trim()); return m ? +m[1] : 0; };
+const addYm = (ym, k) => { const [y,m] = ym.split('-').map(Number); return ymOf(new Date(y, m-1+k, 1)); };
+const isCartao = t => t.method === 'Crédito' && !/FLASH|BENEF/i.test(t.card||'');   // cartão de benefício não entra na fatura
+// mês em que vence a fatura que cobra este lançamento
+function dueYmOf(t){
+  if(t.fatura) return t.fatura;                       // o print do banco disse
+  if(parcN(t) > 1){
+    // parcela antiga: fica na fatura que vence no mês seguinte ao mês de competência dela
+    const [yy,mm] = (t.month||t.date.slice(0,7)).split('-').map(Number);
+    return ymOf(new Date(yy, mm, 1));
+  }
+  const d = new Date(t.date+'T12:00:00');
+  let c = closingOn(d.getFullYear(), d.getMonth());
+  if(d > endOfDay(c)) c = closingOn(d.getFullYear(), d.getMonth()+1);
+  return ymOf(dueAfter(c));
+}
+// parcelas que ainda vão cair: a compra 1/3 avisa que vêm a 2/3 e a 3/3
+function parcelasFuturas(dueYm){
+  const parc = TX.filter(t=> isCartao(t) && parcOf(t));
+  const totalN = t => +parcOf(t).split('/')[1];
+  const mesmaCompra = (a, b) => totalN(a) === totalN(b) && Math.abs(dayNum(a.date)-dayNum(b.date)) <= 4
+    && [...wordsOf(a.raw+' '+(a.merchant||''))].some(w=> wordsOf(b.raw+' '+(b.merchant||'')).has(w));
+  const out = [], visto = new Set();
+  parc.slice().sort((a,b)=> parcN(b)-parcN(a)).forEach(g=>{
+    if(visto.has(g.id)) return;
+    const grupo = parc.filter(t=> t===g || mesmaCompra(g, t));
+    grupo.forEach(t=> visto.add(t.id));
+    const N = totalN(g), k = parcN(g), base = dueYmOf(g);
+    for(let j=k+1; j<=N; j++){
+      if(grupo.some(t=> parcN(t)===j)) continue;
+      if(addYm(base, j-k) !== dueYm) continue;
+      out.push({id:'proj-'+g.id+'-'+j, date:g.date, month:addYm(g.month||g.date.slice(0,7), j-k), raw:g.raw, merchant:g.merchant, cat:g.cat, sub:g.sub,
+                amount:g.amount, method:'Crédito', parcela:j+'/'+N, proj:true});
+    }
+  });
+  return out;
+}
 function invoiceFor(close){
   const prev = closingOn(close.getFullYear(), close.getMonth()-1);
   const from = new Date(prev.getFullYear(), prev.getMonth(), prev.getDate()+1);
   const due = dueAfter(close), dueYm = ymOf(due);
-  const items = TX.filter(t=>{
-    if(t.method !== 'Crédito' || /FLASH|BENEF/i.test(t.card||'')) return false;   // cartão de benefício não entra na fatura
-    if(parcN(t) > 1){
-      // parcela antiga: fica na fatura que vence no mês seguinte ao mês de competência dela
-      const [yy,mm] = (t.month||t.date.slice(0,7)).split('-').map(Number);
-      return ymOf(new Date(yy, mm, 1)) === dueYm;
-    }
-    const d = new Date(t.date+'T12:00:00');
-    return d >= from && d <= endOfDay(close);
-  });
-  return {from, close, due, items, total: items.reduce((a,t)=>a+t.amount,0), prov: items.filter(t=>t.prov).length};
+  const items = TX.filter(t=> isCartao(t) && dueYmOf(t) === dueYm);
+  const futuras = parcelasFuturas(dueYm);
+  const todos = items.concat(futuras);
+  return {from, close, due, dueYm, items: todos, total: todos.reduce((a,t)=>a+t.amount,0), prov: items.filter(t=>t.prov).length, proj: futuras.length,
+          paga: PAGAS[dueYm] || null};
 }
+function marcarPaga(dueYm, valor){ PAGAS[dueYm] = valor == null ? {valor:null, at:nowIso()} : {valor, at:nowIso()}; LS.set(K.pagas, PAGAS); }
 
 function renderFatura(){
   const box = $('#faturaCard'); if(!box) return;
@@ -2976,7 +3040,7 @@ function renderFatura(){
   // gasto típico por dia no cartão: mediana das 6 faturas anteriores que têm lançamentos
   const dias = inv => Math.round((inv.close - inv.from)/864e5) + 1;
   const passadas = [1,2,3,4,5,6].map(k=> invoiceFor(closingOn(close.getFullYear(), close.getMonth()-k))).filter(p=>p.items.length >= 5);
-  const porDia = median(passadas.map(p=> p.items.filter(t=>parcN(t)<=1).reduce((a,t)=>a+t.amount,0) / dias(p)));
+  const porDia = median(passadas.map(p=> p.items.filter(t=>parcN(t)<=1 && !t.proj).reduce((a,t)=>a+t.amount,0) / dias(p)));
   const faltam = Math.max(0, Math.ceil((endOfDay(close) - today)/864e5));
   const previsao = aberta.total + porDia*faltam;
 
@@ -3000,9 +3064,38 @@ function renderFatura(){
 
   // números da fatura
   const g = el('div','invsum');
-  const tile = (rot, v, d, cor) => { const c = el('div','invtile'); const vv = el('div','v', brl(v)); if(cor) vv.style.color = cor; c.append(el('div','eyebrow', rot), vv); if(d) c.appendChild(el('div','d', d)); g.appendChild(c); };
-  if(fechada) tile('fechada · vence '+dmy(fechada.due), fechada.total, 'compras de '+dmy(fechada.from)+' a '+dmy(fechada.close), 'var(--crit)');
-  tile('aberta · vence '+dmy(aberta.due), aberta.total, 'compras de '+dmy(aberta.from)+' a '+dmy(aberta.close)+' · '+aberta.items.length+' lançamentos'+(aberta.prov ? ' ('+aberta.prov+' provisórios)' : ''));
+  const tile = (rot, v, d, cor) => { const c = el('div','invtile'); const vv = el('div','v', brl(v)); if(cor) vv.style.color = cor; c.append(el('div','eyebrow', rot), vv); if(d) c.appendChild(el('div','d', d)); g.appendChild(c); return c; };
+  const extra = inv => (inv.prov ? ' · '+inv.prov+' provisórios' : '')+(inv.proj ? ' · '+inv.proj+' parcela'+(inv.proj>1?'s':'')+' futura'+(inv.proj>1?'s':'') : '');
+  // marcar como paga: guarda o valor que o banco cobrou e mostra a diferença para o que o site soma
+  const pagar = (inv, c) => {
+    const pg = inv.paga && inv.paga.valor != null ? inv.paga : null;
+    const row = el('div','invpay');
+    if(pg){
+      const dif = pg.valor - inv.total;
+      row.appendChild(el('span','invok', '✓ paga · banco cobrou '+brl(pg.valor)+(Math.abs(dif) >= 1 ? '. O site soma '+brl(inv.total)+': '+(dif>0 ? 'faltam '+brl(dif)+' em lançamentos' : 'tem '+brl(-dif)+' a mais (algo repetido?)') : ' · bate com o site')));
+      const un = el('button','limlink','desmarcar'); un.type='button'; un.onclick = ()=>{ marcarPaga(inv.dueYm, null); render(); };
+      row.appendChild(un);
+    } else {
+      const bt = el('button','btn ghost tiny','marcar como paga'); bt.type='button';
+      bt.onclick = ()=>{
+        row.innerHTML = '';
+        const lb = el('label','moneybox small'); lb.appendChild(el('span','cur','R$'));
+        const iv = document.createElement('input'); iv.type='number'; iv.step='any'; iv.min='0'; iv.inputMode='decimal'; iv.value = inv.total.toFixed(2);
+        iv.setAttribute('aria-label','Valor que o banco cobrou'); lb.appendChild(iv);
+        const ok = el('button','btn tiny','salvar'); ok.type='button';
+        ok.onclick = ()=>{ const v = parseFloat(iv.value); if(v >= 0){ marcarPaga(inv.dueYm, v); render(); } };
+        row.append(el('span','fnote','quanto o banco cobrou?'), lb, ok); iv.focus(); iv.select();
+      };
+      row.appendChild(bt);
+    }
+    c.appendChild(row);
+  };
+  if(fechada){
+    const pg = fechada.paga && fechada.paga.valor != null;
+    const c = tile((pg ? 'paga' : 'fechada')+' · vence '+dmy(fechada.due), pg ? fechada.paga.valor : fechada.total, 'compras de '+dmy(fechada.from)+' a '+dmy(fechada.close)+extra(fechada), pg ? 'var(--pos)' : 'var(--crit)');
+    pagar(fechada, c);
+  }
+  tile('aberta · vence '+dmy(aberta.due), aberta.total, 'compras de '+dmy(aberta.from)+' a '+dmy(aberta.close)+' · '+aberta.items.length+' lançamentos'+extra(aberta));
   tile('previsão no fechamento ('+dmy(aberta.close)+')', previsao, faltam ? 'faltam '+faltam+' dias · uns '+reais(porDia)+' por dia no cartão' : 'fecha hoje');
   box.appendChild(g);
 
@@ -3014,7 +3107,7 @@ function renderFatura(){
   const fora = doMes.filter(t=>isExpense(t) && t.amount>0 && t.method!=='Crédito' && !/^Flash/.test(t.method||'')).reduce((a,t)=>a+t.amount,0);
   const investido = doMes.filter(t=>effective(t).cat==='Investimento').reduce((a,t)=>a+t.amount,0);
   const paga = fechada || aberta;
-  const valorFat = fechada ? fechada.total : previsao;
+  const valorFat = fechada ? (fechada.paga && fechada.paga.valor != null ? fechada.paga.valor : fechada.total) : previsao;
   const sobra = entrou - fora - Math.max(0, investido) - valorFat;
   const conta = el('details','fatconta');
   const sm = document.createElement('summary'); sm.append(el('span',null,'Caixa de '+monthName(ym)), el('b',(sobra>=0?'pos':'neg'), (sobra>=0?'sobra ':'falta ')+reais(Math.abs(sobra))));
@@ -4044,6 +4137,10 @@ function mergeBackup(b){
   if(b.fixed) FIXED = Object.assign(FIXED||{}, b.fixed);
   if(b.budget){ BUDGET = mergeBudget(BUDGET, b.budget); LS.set(K.budget, BUDGET); }
   if(b.cartao && (b.cartao.at||'') > (CARTAO.at||'')){ CARTAO = b.cartao; LS.set(K.cartao, CARTAO); }
+  if(b.pagas){ let mud = false; for(const k in b.pagas){ const r = b.pagas[k]; if(r && (r.at||'') > ((PAGAS[k]||{}).at||'')){ PAGAS[k] = r; mud = true; } } if(mud) LS.set(K.pagas, PAGAS); }
+  // a fatura certa de um lançamento corrigida em outro aparelho
+  const rem = new Map(b.tx.map(t=>[t.id,t]));
+  for(const t of TX){ const r = rem.get(t.id); if(r && r.fatura && r.fatura !== t.fatura){ t.fatura = r.fatura; if(r.month) t.month = r.month; } }
   if(b.avg && !avgMonths){ avgMonths = new Set(b.avg); LS.set(K.avg, b.avg); }
   LS.set(K.fixed, FIXED);
   TX.sort((a,b2)=> a.date<b2.date?1:a.date>b2.date?-1:0);
@@ -4150,7 +4247,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-24e';
+const APP_VERSAO = '2026-12-25a';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
@@ -4205,7 +4302,24 @@ function reconcileProvisional(){
   // quem vale mais: oficial (fatura/extrato) > print da fatura aberta > Apple Pay e "+ gasto"
   const rank = t => !t.prov ? 2 : (t.source==='print' || t.source==='printconta') ? 1 : 0;
   const used = new Set(), gone = new Set();
+  // o mesmo gasto da fatura lido por dois caminhos (print no app, planilha de prints): fica um só
+  const fam = id => /^print-c6-/.test(id) ? 'c' : /^print-/.test(id) ? 's' : 'a';
+  const pr = prov.filter(t=> t.source==='print');
+  for(let i=0;i<pr.length;i++){
+    const a = pr[i]; if(gone.has(a.id)) continue;
+    for(let j=i+1;j<pr.length;j++){
+      const b = pr[j]; if(gone.has(b.id) || fam(a.id)===fam(b.id)) continue;
+      if(a.date !== b.date || Math.abs(a.amount-b.amount) > 0.011 || (parcN(a)||1) !== (parcN(b)||1)) continue;
+      const wa = wordsOf(a.raw+' '+a.merchant); if(![...wordsOf(b.raw+' '+b.merchant)].some(w=>wa.has(w))) continue;
+      // fica o que já tem categoria
+      const sai = (a.cat===UNSET && b.cat!==UNSET) ? a : b;
+      gone.add(sai.id);
+      if(OVERRIDE[sai.id]){ const fica = sai===a ? b : a; if(!OVERRIDE[fica.id]) OVERRIDE[fica.id] = OVERRIDE[sai.id]; delete OVERRIDE[sai.id]; }
+      if(sai===a) break;
+    }
+  }
   for(const p of prov){
+    if(gone.has(p.id)) continue;
     let best = null, bestScore = -Infinity;
     const wp = wordsOf(p.raw+' '+p.merchant);
     for(const o of TX){
@@ -4216,7 +4330,11 @@ function reconcileProvisional(){
       if(p.source==='printconta' && o.source!=='extrato') continue;
       // receita prevista à mão é dinheiro esperado no banco — crédito no vale (Flash) não é ela
       if(p.amount < 0 && o.source==='flash') continue;
-      if(used.has(o.id) || Math.abs(o.amount-p.amount) > 0.01) continue;
+      if(used.has(o.id)) continue;
+      // Apple Pay ou "+ gasto" com o valor cheio de uma compra que o banco parcelou: casa com a parcela 1
+      const nParc = parcN(o)===1 ? +parcOf(o).split('/')[1] : 0;
+      const parcelado = p.source!=='print' && p.source!=='printconta' && o.source==='fatura' && nParc > 1 && Math.abs(o.amount*nParc - p.amount) <= 0.02*nParc;
+      if(!parcelado && Math.abs(o.amount-p.amount) > 0.01) continue;
       const dd = Math.abs(dayNum(o.date)-dayNum(p.date));
       if(dd > 4) continue;
       // mesmo valor e data perto já basta; nome parecido desempata
@@ -4562,7 +4680,8 @@ function savePrints(){
     if(have.has(id) || DELETED.has(id)) continue;
     // parcela 2/3 em diante é cobrada no mês da fatura, não no da compra
     const pm = /^(\d+)\/(\d+)$/.exec(it.parcela||'');
-    const month = pm && +pm[1] > 1 && printFatura ? printFatura : it.date.slice(0,7);
+    // "Fevereiro 27" é a fatura que vence em fevereiro e fecha em janeiro: a parcela é de janeiro, como na fatura importada
+    const month = pm && +pm[1] > 1 && printFatura ? addYm(printFatura, -1) : it.date.slice(0,7);
     const amount = it.entrada ? -it.valor : it.valor;
     // "Pix enviado · Maria": como no extrato importado, o nome é o lugar e o tipo vira detalhe
     const partes = it.desc.split(' · ');
@@ -4571,6 +4690,8 @@ function savePrints(){
                      source: printTipo==='fatura' ? 'print' : 'printconta', method: it.metodo,
                      parcela: it.parcela, isIncome: amount < 0 });
     t.prov = true;
+    // o print diz em qual fatura o banco pôs a compra (a de um dia antes do fechamento às vezes cai na seguinte)
+    if(printTipo==='fatura' && printFatura) t.fatura = printFatura;
     TX.push(t); have.add(id); n++;
   }
   TX.sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:0);
@@ -4684,7 +4805,7 @@ async function openAtalho(){
    tabela (veja supabase.sql). Vazios, o app continua só local, como antes. */
 var SUPA_URL = 'https://wicijaskeaiplfucifta.supabase.co';
 var SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpY2lqYXNrZWFpcGxmdWNpZnRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2NDE4NzgsImV4cCI6MjEwNzIxNzg3OH0.RDu947wTaCqh8dGApLy1m3C3tH8j3lme4GGiYY8lD8M';
-var SYNC_KEYS = ['tx','rules','over','cats','files','dismiss','fixed','fixedSeed','avg','budget','deleted','cartao'];
+var SYNC_KEYS = ['tx','rules','over','cats','files','dismiss','fixed','fixedSeed','avg','budget','deleted','cartao','pagas'];
 var CLOUD_DIRTY = 'c6.cloud.dirty', CLOUD_AT = 'c6.cloud.at';
 var supa = null, cloudUser = null, cloudState = 'off', cloudMsg = '', pushTimer = null, applying = false, syncing = false;
 
@@ -4708,7 +4829,7 @@ function applyState(s){
   DEMO = false;
   TX = LS.get(K.tx, []); RULES_USER = LS.get(K.rules, {}); OVERRIDE = LS.get(K.over, {});
   CATS = LS.get(K.cats, DEFAULT_CATS); FILES = LS.get(K.files, []); DISMISSED = LS.get(K.dismiss, []); DELETED = new Set(LS.get(K.deleted, []));
-  FIXED = LS.get(K.fixed, null); BUDGET = LS.get(K.budget, null); CARTAO = LS.get(K.cartao, null) || Object.assign({}, CARTAO_PADRAO);
+  FIXED = LS.get(K.fixed, null); BUDGET = LS.get(K.budget, null); CARTAO = LS.get(K.cartao, null) || Object.assign({}, CARTAO_PADRAO); PAGAS = LS.get(K.pagas, {});
   const av = LS.get(K.avg, null); avgMonths = av ? new Set(av) : null;
   renderFiles(); render();
 }
