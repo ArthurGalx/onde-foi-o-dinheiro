@@ -361,7 +361,7 @@ td.amt.neg{color:var(--pos)}
 
 /* mês a mês empilhado */
 .avgkey{display:inline-flex;align-items:center;gap:8px;font:500 12px var(--f-mono);color:var(--ink-2);white-space:nowrap}
-.avgkey::before{content:'';width:18px;border-top:2px dashed var(--ink-3)}
+.avgkey::before{content:none}
 .mchart{position:relative;height:250px;margin-top:30px;display:flex;align-items:flex-end;gap:12px;border-bottom:1px solid var(--line)}
 .mchart .avgline{position:absolute;left:0;right:0;border-top:2px dashed var(--line-strong);pointer-events:none}
 .mcol{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;border:0;background:transparent;padding:0;cursor:pointer}
@@ -1062,6 +1062,20 @@ button.objaj b{color:var(--ink);text-decoration:underline;text-underline-offset:
 .heroprev b{font-family:var(--f-mono);color:var(--ink)}
 
 .donutnote{text-align:center;margin-top:6px}
+
+/* menos texto: insight abre ao tocar; receita no mês a mês */
+button.insight{border:0;font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;box-sizing:border-box}
+.insight .id{display:none}
+.insight.open .id{display:block}
+.insight .it::after{content:' ▾';color:var(--ink-3);font-size:11px}
+.insight.open .it::after{content:' ▴'}
+.insight:focus-visible{outline:2px solid var(--accent,var(--ink));outline-offset:2px}
+.mcol{position:relative}
+.mrec{position:absolute;left:50%;width:10px;height:10px;margin:0 0 -5px -5px;background:var(--pos);z-index:2;pointer-events:auto}
+.mrecline{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.mrecline polyline{fill:none;stroke:var(--pos);stroke-width:3;stroke-linejoin:round}
+.avgkey .kin::before{content:'';display:inline-block;width:14px;height:0;border-top:3px solid var(--pos);vertical-align:middle;margin-right:6px}
+.avgkey .kavg::before{content:'';display:inline-block;width:14px;height:0;border-top:2px dashed var(--line-strong);vertical-align:middle;margin:0 6px 0 12px}
 </style>
 
 <div class="wrap">
@@ -2654,24 +2668,27 @@ function renderMonthly(ms){
   const box = $('#monthly'); box.innerHTML='';
   const names = el('div','mnames');
   const data = ms.slice(0,6).reverse().map(m=>{
-    const cats = spendCats(txOfMonth(m));
-    return {m, cats, v: cats.reduce((s,c)=>s+c.total,0)};
+    const l = txOfMonth(m), cats = spendCats(l);
+    return {m, cats, v: cats.reduce((s,c)=>s+c.total,0), rec: totals(l).receita};
   });
   // a pilha segue a mesma ordem em todo mês: categoria que mais pesou no período fica embaixo
   const weight = new Map();
   data.forEach(d=>d.cats.forEach(c=>weight.set(c.cat,(weight.get(c.cat)||0)+c.total)));
   const order = Array.from(weight.keys()).sort((a,b)=>weight.get(b)-weight.get(a));
-  const max = Math.max(1, ...data.map(d=>d.v));
+  const max = Math.max(1, ...data.map(d=>Math.max(d.v, d.rec)));
   const H = 196;
   const avg = data.reduce((s,d)=>s+d.v,0)/Math.max(1,data.length);
-  $('#avgKey').textContent = 'média '+data.length+' meses · '+reais(avg);
+  const key = $('#avgKey'); key.innerHTML = '';
+  key.append(el('span','kin','entrou'), el('span','kavg','média'));
   const line = el('div','avgline'); line.style.bottom = (avg/max*H)+'px';
   box.appendChild(line);
   data.forEach(d=>{
     const col = el('button','mcol'+(d.m===curMonth?' cur':''));
     col.type = 'button';
-    col.setAttribute('aria-label', monthLabel(d.m)+': '+brl(d.v));
-    col.appendChild(el('span','lbl', reais(d.v)));
+    col.setAttribute('aria-label', monthLabel(d.m)+': gastou '+brl(d.v)+', entrou '+brl(d.rec));
+    if(d.m===curMonth) col.appendChild(el('span','lbl', reais(d.v)));
+    if(d.rec > 0.5){ const r = el('div','mrec'); r.style.bottom = (d.rec/max*H)+'px'; hoverTT(r, monthLabel(d.m)+' · entrou '+brl(d.rec)); col.appendChild(r); }
+    col._rec = d.rec > 0.5 ? d.rec/max*H : null;
     const st = el('div','mstack'); st.style.height = Math.max(2, d.v/max*H)+'px';
     const byCat = new Map(d.cats.map(c=>[c.cat,c.total]));
     order.forEach(cat=>{
@@ -2686,6 +2703,16 @@ function renderMonthly(ms){
     names.appendChild(el('span', d.m===curMonth?'cur':null, monthLabel(d.m)));
   });
   box.after(names);
+  // linha da receita: liga os pontos de "entrou" de um mês ao outro
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.classList.add('mrecline'); svg.setAttribute('aria-hidden','true');
+  box.appendChild(svg);
+  const desenha = ()=>{
+    const hB = box.clientHeight, pts = [...box.querySelectorAll('.mcol')].filter(c=>c._rec!=null).map(c=> (c.offsetLeft + c.offsetWidth/2).toFixed(1)+','+(hB - c._rec).toFixed(1));
+    svg.setAttribute('viewBox', '0 0 '+box.clientWidth+' '+hB);
+    svg.innerHTML = pts.length > 1 ? '<polyline points="'+pts.join(' ')+'"/>' : '';
+  };
+  requestAnimationFrame(desenha);
+  if(window.ResizeObserver){ if(box._ro) box._ro.disconnect(); box._ro = new ResizeObserver(desenha); box._ro.observe(box); }
   const old = box.parentNode.querySelectorAll('.mnames');
   old.forEach(n=>{ if(n!==names) n.remove(); });
 }
@@ -2792,9 +2819,10 @@ function renderTop(list){
 function renderInsights(list, prevM){
   const box = $('#insights'); box.innerHTML='';
   const add = (icon, color, title, desc, fg) => {
-    const c = el('div','insight');
+    const c = el('button','insight'); c.type = 'button'; c.setAttribute('aria-expanded','false');
     const b = el('div'); b.append(el('div','it', title), el('div','id', desc));
     c.append(icoEl(icon, color, 18, fg), b);
+    c.onclick = ()=>{ const o = c.classList.toggle('open'); c.setAttribute('aria-expanded', String(o)); };
     box.appendChild(c);
   };
   const exp = list.filter(t=>isExpense(t) && t.amount>0);
@@ -3068,14 +3096,13 @@ function renderFatura(){
   // números da fatura
   const g = el('div','invsum');
   const tile = (rot, v, d, cor) => { const c = el('div','invtile'); const vv = el('div','v', brl(v)); if(cor) vv.style.color = cor; c.append(el('div','eyebrow', rot), vv); if(d) c.appendChild(el('div','d', d)); g.appendChild(c); return c; };
-  const extra = inv => (inv.prov ? ' · '+inv.prov+' provisórios' : '')+(inv.proj ? ' · '+inv.proj+' parcela'+(inv.proj>1?'s':'')+' futura'+(inv.proj>1?'s':'') : '');
   // marcar como paga: guarda o valor que o banco cobrou e mostra a diferença para o que o site soma
   const pagar = (inv, c) => {
     const pg = inv.paga && inv.paga.valor != null ? inv.paga : null;
     const row = el('div','invpay');
     if(pg){
       const dif = pg.valor - inv.total;
-      row.appendChild(el('span','invok', '✓ paga · banco cobrou '+brl(pg.valor)+(Math.abs(dif) >= 1 ? '. O site soma '+brl(inv.total)+': '+(dif>0 ? 'faltam '+brl(dif)+' em lançamentos' : 'tem '+brl(-dif)+' a mais (algo repetido?)') : ' · bate com o site')));
+      if(Math.abs(dif) >= 1) row.appendChild(el('span','invok', 'o site soma '+brl(inv.total)+(dif>0 ? ' · faltam '+brl(dif) : ' · '+brl(-dif)+' a mais')));
       const un = el('button','limlink','desmarcar'); un.type='button'; un.onclick = ()=>{ marcarPaga(inv.dueYm, null); render(); };
       row.appendChild(un);
     } else {
@@ -3095,11 +3122,11 @@ function renderFatura(){
   };
   if(fechada){
     const pg = fechada.paga && fechada.paga.valor != null;
-    const c = tile((pg ? 'paga' : 'fechada')+' · vence '+dmy(fechada.due), pg ? fechada.paga.valor : fechada.total, 'compras de '+dmy(fechada.from)+' a '+dmy(fechada.close)+extra(fechada), pg ? 'var(--pos)' : 'var(--crit)');
+    const c = tile((pg ? '✓ paga' : 'fechada')+' · vence '+dmy(fechada.due), pg ? fechada.paga.valor : fechada.total, null, pg ? 'var(--pos)' : 'var(--crit)');
     pagar(fechada, c);
   }
-  tile('aberta · vence '+dmy(aberta.due), aberta.total, 'compras de '+dmy(aberta.from)+' a '+dmy(aberta.close)+' · '+aberta.items.length+' lançamentos'+extra(aberta));
-  tile('previsão no fechamento ('+dmy(aberta.close)+')', previsao, faltam ? 'faltam '+faltam+' dias · uns '+reais(porDia)+' por dia no cartão' : 'fecha hoje');
+  tile('aberta · vence '+dmy(aberta.due), aberta.total);
+  tile('previsão · fecha '+dmy(aberta.close), previsao);
   box.appendChild(g);
 
 }
@@ -3766,7 +3793,7 @@ function renderAlerts(list){
   if(stale.length){
     const a = el('div','alert warn');
     const tot = stale.reduce((s,t)=>s+t.amount,0);
-    a.innerHTML = `<span><b>${stale.length}</b> gasto${stale.length>1?'s':''} provisório${stale.length>1?'s':''} com mais de 45 dias sem par na fatura — ${brl(tot)}. Pode ser compra parcelada ou cancelada.</span>`;
+    a.innerHTML = `<span><b>${stale.length}</b> provisório${stale.length>1?'s':''} antigo${stale.length>1?'s':''} sem par na fatura · ${brl(tot)}</span>`;
     const btn = el('button','btn ghost tiny aact','apagar');
     btn.onclick = ()=>{ forgetTx(stale.map(t=>t.id)); save(); render(); };
     a.appendChild(btn); box.appendChild(a);
@@ -4229,7 +4256,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-26h';
+const APP_VERSAO = '2026-12-26i';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
@@ -4334,7 +4361,7 @@ function reconcileProvisional(){
   return gone.size;
 }
 // provisório velho sem par: provavelmente parcelado ou cancelado — vira aviso
-const staleProvisional = () => TX.filter(t=>t.prov && dayNum(iso(new Date())) - dayNum(t.date) > 45);
+const staleProvisional = () => TX.filter(t=>t.prov && parcN(t) <= 1 && !(t.method==='Crédito' && PAGAS[dueYmOf(t)] && PAGAS[dueYmOf(t)].valor != null) && dayNum(iso(new Date())) - dayNum(t.date) > 45);
 
 function addProvisional(t){
   TX.push(t);
