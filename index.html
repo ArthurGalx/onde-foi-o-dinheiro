@@ -2937,12 +2937,12 @@ function renderObjetivo(ctx){
   const msg = el('div','objmsg');
   if(sobra < 0){ msg.classList.add('neg'); msg.textContent = (ctx.live ? 'Neste ritmo, sai ' : 'Saiu ')+reais(-sobra)+' a mais do que entra: vira dívida.'; }
   else if(sobra + 0.5 < st.porMes){ msg.classList.add('warn'); msg.textContent = quando+(ctx.live?'sobram ':'Sobraram ')+reais(sobra)+' para investir, '+reais(st.porMes - sobra)+' abaixo da meta.'; }
-  else { msg.classList.add('pos'); msg.textContent = quando+(ctx.live?'sobram ':'Sobraram ')+reais(sobra)+' para investir: bate a meta.'; }
-  box.appendChild(msg);
+  if(msg.textContent) box.appendChild(msg);
 
   // a conta do mês fica recolhida
+  if(!(ctx.live && ctx.livre < 0)) return;          // a conta só aparece quando não fecha
   const det = document.createElement('details'); det.className = 'objdet';
-  if(ctx.live && ctx.livre < 0) det.open = true;
+  det.open = true;
   const sm = document.createElement('summary');
   sm.append(el('span',null,'Limite do dia a dia'), el('span','ov'+(ctx.livre<0?' neg':''), (ctx.livre<0?'− ':'')+reais(Math.abs(ctx.livre))));
   det.appendChild(sm);
@@ -3172,8 +3172,7 @@ function renderBudgetChart(o){
   hl.appendChild(el('div','eyebrow', remaining>=0 ? (live ? 'livre no dia a dia' : 'sobrou no dia a dia') : 'passou no dia a dia'));
   const v = el('div','bcv '+(remaining>=0?'pos':'neg'), reais(Math.abs(remaining)));
   hl.appendChild(v);
-  hl.appendChild(el('div','bcd', live && remaining>0 ? 'uns '+reais(remaining/left)+' por dia até o dia '+days
-    : live ? 'segure o que não for fixo até o fim do mês' : reais(spent)+' de '+reais(plan)));
+  if(!live) hl.appendChild(el('div','bcd', reais(spent)+' de '+reais(plan)));
   head.appendChild(hl);
   if(live){
     const hr = el('div','bcright');
@@ -3232,7 +3231,7 @@ function renderBudgetChart(o){
   const ml = (m||'').split('-')[1];
   const valorEm = d => d <= last ? cum[d] : (live ? cum[last] + (proj-cum[last])*(d-last)/Math.max(1, days-last) : cum[days]);
   const mostrar = d => {
-    read.innerHTML = '';
+    read.innerHTML = ''; read.classList.remove('hidden');
     const futuro = d > last;
     read.appendChild(el('b', null, 'dia '+d+'/'+ml+(futuro ? ' · previsão' : '')));
     const item = (cls, rot, v) => { const k = el('span','ri'); k.append(el('i',cls), document.createTextNode(rot+' '), el('strong',null, reais(v))); read.appendChild(k); };
@@ -3245,18 +3244,11 @@ function renderBudgetChart(o){
   ch.addEventListener('pointerdown', ev => { ch.setPointerCapture(ev.pointerId); mostrar(dDe(ev)); });
   ch.addEventListener('pointermove', ev => { if(ev.buttons || ev.pointerType==='mouse') mostrar(dDe(ev)); });
   ch.style.touchAction = 'pan-y';
-  mostrar(last);
+  read.classList.add('hidden');                   // os números do dia aparecem ao tocar no gráfico
   bs.appendChild(read);
   bs.appendChild(ch);
   const ax = el('div','bcaxis'); ax.append(el('span',null,'dia 1'), el('span',null,'dia '+days)); bs.appendChild(ax);
 
-  const lg = el('div','bclegend');
-  const key = (cls, txt) => { const k = el('span','k'); k.append(el('i',cls), document.createTextNode(txt)); lg.appendChild(k); };
-  key('g', 'gasto no dia a dia');
-  if(live && last < days) key(over?'pc':'pp', 'previsão');
-  key('o', 'limite do dia a dia');
-  if(prev) key('pv', monthName(prevM));
-  bs.appendChild(lg);
 }
 
 let BUD_CTX = null;
@@ -3381,8 +3373,8 @@ function renderBudget(){
   $('#bTitle').textContent = 'Orçamento de ' + nomeMes;
   const cov = cardCoverage();
   $('#bNote').textContent = live
-    ? 'hoje é '+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+' · faltam '+left+' dia'+(left>1?'s':'')+(cov && m > cov ? ' · compras no crédito entram quando você importar a fatura' : '')
-    : 'como o mês fechou contra os limites';
+    ? 'faltam '+left+' dia'+(left>1?'s':'')
+    : '';
   $('#bRef').textContent = 'toque numa categoria para mudar o limite';
 
   // gasto acumulado dia a dia contra o orçamento, com a previsão até o fim do mês
@@ -3486,7 +3478,7 @@ function renderBudget(){
     const h = el('div','bgroup');
     h.append(el('span','bgt', titulo), el('span','bgv', reais(g.spent)+' de '+reais(g.plan)));
     listBox.appendChild(h);
-    listBox.appendChild(el('div','bgn', nota));
+    if(nota) listBox.appendChild(el('div','bgn', nota));
     a.forEach(linha);
   };
   const linha = x=>{
@@ -3526,16 +3518,9 @@ function renderBudget(){
     listBox.appendChild(u);
     };
   BUD_CTX = {sug, diaPlan: st ? diaPlan : null, fixLivre: st ? receita - st.porMes : null, fixSpent: fix.spent};
-  grupo('Dia a dia', st ? 'o que sobra depois dos fixos e do objetivo' : 'o que depende de você no mês', varRows, {plan: diaPlan, spent: vari.spent});
-  // os limites somam diferente do que o objetivo deixa: avisa e leva ao editor
-  if(st && varRows.length && Math.abs(vari.plan - diaPlan) >= 50){
-    const aj = el('button','objaj'); aj.type = 'button';
-    aj.append(el('span',null, 'Seus limites do dia a dia somam '+reais(vari.plan)+', e o objetivo deixa '+reais(diaPlan)+'.'), el('b',null,'editar'));
-    aj.onclick = ()=> openLimites();
-    listBox.insertBefore(aj, listBox.querySelector('.bgroup').nextSibling.nextSibling);
-  }
+  grupo('Dia a dia', '', varRows, {plan: diaPlan, spent: vari.spent});
   blocoUnset();
-  grupo('Fixos', 'contas que só precisam ser pagas', fixRows, fix);
+  grupo('Fixos', '', fixRows, fix);
   if(!rows.length && !unset) listBox.appendChild(el('div','empty','Sem gastos nem limites para este mês ainda.'));
   else {
     // linha de total, no mesmo desenho das categorias
@@ -4256,7 +4241,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-26i';
+const APP_VERSAO = '2026-12-26j';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
