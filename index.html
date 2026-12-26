@@ -2188,7 +2188,15 @@ function months(){
   const s=new Set(TX.map(mOf));
   return Array.from(s).sort().reverse();
 }
-function txOfMonth(m){ return m==='ALL' ? TX : TX.filter(t=>mOf(t)===m); }
+function txOfMonth(m){
+  if(m==='ALL') return TX;
+  const list = TX.filter(t=>mOf(t)===m);
+  // a fatura deste mês ainda está aberta: as parcelas que o banco já marcou para ela entram no mês,
+  // mesmo antes de chegarem num print ou na fatura importada
+  const [y, mm] = m.split('-').map(Number);
+  if(endOfDay(closingOn(y, mm-1)) >= new Date()) return list.concat(parcelasFuturas(addYm(m, 1)));
+  return list;
+}
 
 // até onde a fatura enxerga. Depois disso o mês só tem o que saiu da conta —
 // as compras no crédito ainda não entraram em nenhuma fatura importada.
@@ -3839,7 +3847,7 @@ function renderTable(list){
     const nm = el('div','txn', pretty(t.merchant));
     if(t.prov) nm.appendChild(el('span','tag prov', provTag(t)));
     if(isShifted(t)) nm.appendChild(el('span','tag','conta de '+monthLabel(mOf(t))));
-    const sub = [e.cat===UNSET ? 'sem categoria' : e.cat, t.method, t.parcela && t.parcela!=='Única' ? t.parcela : '', t.note||''].filter(Boolean).join(' · ');
+    const sub = [e.cat===UNSET ? 'sem categoria' : e.cat, t.method, t.parcela && t.parcela!=='Única' ? t.parcela : '', t.proj ? 'prevista' : '', t.note||''].filter(Boolean).join(' · ');
     mid.append(nm, el('div','txs'+(e.cat===UNSET?' unset':''), sub));
     it.appendChild(mid);
     it.appendChild(el('span','txv', (t.amount<0?'+ ':'')+brl(Math.abs(t.amount))));
@@ -4221,7 +4229,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-26g';
+const APP_VERSAO = '2026-12-26h';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
