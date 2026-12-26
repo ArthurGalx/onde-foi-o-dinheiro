@@ -1060,41 +1060,6 @@ button.objaj b{color:var(--ink);text-decoration:underline;text-underline-offset:
 .invok{font-size:12.5px;color:var(--pos);font-weight:600;line-height:1.4}
 .heroprev{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2);line-height:1.45}
 .heroprev b{font-family:var(--f-mono);color:var(--ink)}
-
-/* caixa x compras */
-.herotg{display:flex;gap:0;align-self:flex-start;box-shadow:inset 0 0 0 2px rgb(241 234 219/.22)}
-.herotg button{all:unset;cursor:pointer;font:600 13px var(--hf);padding:8px 14px;color:var(--hero-ink-2)}
-.herotg button[aria-pressed="true"]{background:var(--hero-ink);color:var(--hero-bg)}
-.herotg button:focus-visible{outline:2px solid var(--hero-down);outline-offset:2px}
-.herov.neg{color:var(--hero-up)}
-.herosub{font-size:13px;color:var(--hero-ink-2);margin-top:4px}
-.herofat{display:flex;flex-direction:column;gap:6px;padding-top:12px;border-top:1px solid rgb(241 234 219/.14);font-size:13px;color:var(--hero-ink-2)}
-.hfrow{display:flex;justify-content:space-between;gap:12px}
-.hfrow b{font:600 13.5px var(--f-mono);color:var(--hero-ink);white-space:nowrap}
-.hfrow.tot{color:var(--hero-ink);font-weight:600}
-.hfrow b.neg{color:var(--hero-up)}
-.planform{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end;margin:4px 0 12px}
-.planform select{font:inherit;padding:10px;background:var(--surface-2);color:var(--ink);border:0;box-shadow:var(--px)}
-.planlist{display:flex;flex-direction:column;margin-bottom:10px}
-.planrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.planrow>div{flex:1;min-width:0}
-.planrow b{font:600 14px var(--f-mono)}
-.proxlist{display:flex;flex-direction:column}
-.proxrow{border-top:1px solid var(--line)}
-.proxrow summary{list-style:none;display:flex;align-items:baseline;gap:10px;padding:12px 0;cursor:pointer}
-.proxrow summary::-webkit-details-marker{display:none}
-.proxrow .pm{flex:1;font-weight:600;font-size:14.5px;text-transform:capitalize}
-.proxrow .pm::after{content:' ▾';color:var(--ink-3);font-size:11px}
-.proxrow[open] .pm::after{content:' ▴'}
-.proxrow .pv{font:700 16px var(--f-mono);color:var(--pos)}
-.proxrow.neg .pv{color:var(--crit)}
-.proxrow .pl{font-size:12px;color:var(--ink-3);width:38px}
-.proxrow .objlin{padding-left:2px}
-.objlin.neg .ov{color:var(--crit)}
-
-/* Início: cada visão com o seu conteúdo */
-body.v-caixa .catpanel, body.v-caixa .monthpanel, body.v-caixa #olhoPanel{display:none}
-body.v-compras #faturaCard{display:none}
 </style>
 
 <div class="wrap">
@@ -1146,7 +1111,6 @@ body.v-compras #faturaCard{display:none}
 
     <div class="page" data-page="inicio">
       <section class="hero" id="tiles"></section>
-      <section class="panel big hidden" id="proxPanel"></section>
 
       <section class="panel big catpanel">
         <div class="phead"><h2>Para onde foi</h2><span class="note" id="catNote"></span></div>
@@ -1608,7 +1572,7 @@ const LS = {
   set(k, v){ try{ const s = JSON.stringify(v); if(localStorage.getItem(k) === s) return; localStorage.setItem(k, s); }catch(e){} cloudDirty(k); },
   del(k){ try{ localStorage.removeItem(k); }catch(e){} cloudDirty(k); }
 };
-const K = { tx:'c6.tx.v2', rules:'c6.rules.v2', over:'c6.over.v2', cats:'c6.cats.v2', files:'c6.files.v2', dismiss:'c6.dismiss.v2', avg:'c6.avg.v2', fixed:'c6.fixed.v2', fixedSeed:'c6.fixedseed.v2', plan:'c6.plan.v2', budget:'c6.budget.v1', deleted:'c6.deleted.v1', cartao:'c6.cartao.v1', pagas:'c6.pagas.v1', planos:'c6.planos.v1' };
+const K = { tx:'c6.tx.v2', rules:'c6.rules.v2', over:'c6.over.v2', cats:'c6.cats.v2', files:'c6.files.v2', dismiss:'c6.dismiss.v2', avg:'c6.avg.v2', fixed:'c6.fixed.v2', fixedSeed:'c6.fixedseed.v2', plan:'c6.plan.v2', budget:'c6.budget.v1', deleted:'c6.deleted.v1', cartao:'c6.cartao.v1', pagas:'c6.pagas.v1' };
 
 const deaccent = s => (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const norm = s => deaccent(String(s||'')).toUpperCase().replace(/\s+/g,' ').trim();
@@ -1930,8 +1894,7 @@ let FIXED = LS.get(K.fixed, null);        // merchant -> {cutoff}: contas fixas 
 // dias da fatura do cartão (o C6 dele fecha ~22 e vence dia 1); `at` decide quem vence ao sincronizar
 const CARTAO_PADRAO = {fecha:22, vence:1, at:''};
 let CARTAO = LS.get(K.cartao, null) || Object.assign({}, CARTAO_PADRAO);
-let PAGAS = LS.get(K.pagas, {});
-let PLANOS = LS.get(K.planos, []);  // compras planejadas: {id, nome, valor, parcelas, mes, forma:'cartao'|'pix', at, del}   // 'AAAA-MM' do vencimento -> {valor, at}: faturas que você marcou como pagas
+let PAGAS = LS.get(K.pagas, {});   // 'AAAA-MM' do vencimento -> {valor, at}: faturas que você marcou como pagas
 let BUDGET = LS.get(K.budget, null);      // {limits:{categoria:valor}, meta}: orçamento do mês
 
 // aluguel, condomínio, luz e o crédito do vale-refeição caem perto da virada
@@ -2476,19 +2439,10 @@ const spendCats = list => byCategory(list).filter(c=>!EXPENSE_EXCLUDE.includes(c
 
 function renderTiles(t, prev, prevM, list){
   const box=$('#tiles'); box.innerHTML='';
-  const temCaixa = curMonth !== 'ALL';
-  heroToggle(box, temCaixa);
   const spend = spendCats(list);
   const S = spend.reduce((s,c)=>s+c.total,0) || 1;
-  renderDonut(spend, S);
-  // cada visão mostra só o que é dela: caixa = conta, fatura e próximos meses; compras = categorias, mês a mês e avisos
-  const caixa = temCaixa && visao()==='caixa';
-  document.body.classList.toggle('v-caixa', caixa);
-  document.body.classList.toggle('v-compras', !caixa);
-  if(caixa){ renderCaixa(box); renderProximos(); return; }
-  $('#proxPanel').classList.add('hidden');
 
-  // um número grande, a comparação com o mês anterior e, embaixo, o que entrou e o que sobrou
+  // só o gasto do mês e a comparação com o mês anterior; quanto sobrou se vê no banco
   const top = el('div','herotop');
   const left = el('div');
   left.appendChild(el('div','eyebrow', curMonth==='ALL' ? 'gastos no período' : 'gastos de '+monthName(curMonth)));
@@ -2509,212 +2463,7 @@ function renderTiles(t, prev, prevM, list){
   }
   box.appendChild(top);
 
-  const stats = el('div','herostats');
-  const stat = (label, value, cls) => { const d = el('div','hstat'); d.append(el('div','eyebrow', label), el('div','hv'+(cls?' '+cls:''), value)); stats.appendChild(d); };
-  stat('entrou', brl(t.receita));
-  stat(t.saldo<0 ? 'faltou' : 'sobrou', brl(Math.abs(t.saldo)), t.saldo<0 ? 'neg' : 'pos');
-  if(t.invest > 0.5) stat('investiu', brl(t.invest));
-  box.appendChild(stats);
-}
-
-/* ============ caixa: o dinheiro que entra e sai da conta ============
-   "Compras" conta o mês em que você comprou (competência). "Caixa" conta o mês em que o
-   dinheiro saiu: a fatura entra no mês em que é paga, e o salário paga a fatura do mês anterior. */
-const visao = () => VIEW.get('grao.visao') === 'compras' ? 'compras' : 'caixa';
-function heroToggle(box, temCaixa){
-  if(!temCaixa) return;
-  const tg = el('div','herotg'); tg.setAttribute('role','group'); tg.setAttribute('aria-label','Ver o mês por');
-  [['caixa','Caixa'],['compras','Compras']].forEach(([k,l])=>{
-    const b = el('button', null, l); b.type = 'button'; b.setAttribute('aria-pressed', String(visao()===k));
-    b.onclick = ()=>{ VIEW.set('grao.visao', k); render(); };
-    tg.appendChild(b);
-  });
-  box.appendChild(tg);
-}
-const isFlash = t => /^Flash/.test(t.method||'');
-// fatura que vence no mês ym (fecha no mês anterior)
-function faturaQueVence(ym){ const [y,m] = ym.split('-').map(Number); return invoiceFor(closingOn(y, m-2)); }
-// em que mês o dinheiro da fatura saiu: o da marcação de paga, se foi antes; senão o do vencimento
-function mesPagamento(ym){ const pg = PAGAS[ym]; const em = pg && pg.valor != null && pg.at ? pg.at.slice(0,7) : null; return em && em < ym ? em : ym; }
-function rendaEsperada(m){
-  const rendaMin = +((BUDGET && BUDGET.limits && BUDGET.limits['obj:renda']) || 0);
-  return rendaMin > 0 ? rendaMin : suggestedLimits(m).receita;
-}
-// contas fixas que todo mês aparecem e ainda não caíram neste
-function fixasPendentes(m){
-  const pend = [];
-  Object.keys(FIXED||{}).forEach(name=>{
-    if(TX.some(x=> x.merchant===name && mOf(x)===m)) return;
-    const ant = TX.filter(x=> x.merchant===name && mOf(x) < m);
-    if(!ant.length) return;
-    const ult = ant.map(mOf).sort().pop();
-    if(ult < addYm(m, -2)) return;
-    const v = ant.filter(x=> mOf(x)===ult).reduce((a,x)=>a+x.amount,0);
-    if(v > 0) pend.push({name, v});
-  });
-  return pend;
-}
-function caixaMes(m){
-  const doMes = txOfMonth(m);
-  const entrou = doMes.filter(t=> effective(t).cat==='Receita' && !isFlash(t)).reduce((a,t)=>a-t.amount,0);
-  const fora = doMes.filter(t=> isExpense(t) && t.amount>0 && t.method!=='Crédito' && !isFlash(t)).reduce((a,t)=>a+t.amount,0);
-  const invest = doMes.filter(t=> effective(t).cat==='Investimento').reduce((a,t)=>a+t.amount,0);
-  // faturas pagas neste mês: a que vence nele (se não foi paga antes) e as pagas adiantadas
-  const faturas = [];
-  const venc = [m].concat(Object.keys(PAGAS).filter(k=> k > m && mesPagamento(k) === m));
-  venc.forEach(k=>{
-    if(mesPagamento(k) !== m) return;
-    const inv = faturaQueVence(k), pg = PAGAS[k] && PAGAS[k].valor != null ? PAGAS[k].valor : null;
-    const v = pg != null ? pg : inv.total;
-    if(v >= 1) faturas.push({ym:k, due:inv.due, valor:v, paga: pg != null, adiantada: k > m});
-  });
-  const fat = faturas.reduce((a,f)=>a+f.valor,0);
-  return {entrou, fora, invest, faturas, fat, sobra: entrou - fat - fora - invest};
-}
-function renderCaixa(box){
-  const m = curMonth, c = caixaMes(m);
-  const live = m === ymOf(new Date());
-  const top = el('div','herotop'); const left = el('div');
-  left.appendChild(el('div','eyebrow', 'caixa de '+monthName(m)));
-  const v = el('div','herov'+(c.sobra<0?' neg':''));
-  const [int, dec] = brl(Math.abs(c.sobra)).split(',');
-  v.textContent = (c.sobra<0 ? '− ' : '') + int; if(dec) v.appendChild(el('small', null, ','+dec));
-  left.appendChild(v);
-  left.appendChild(el('div','herosub', c.sobra>=0 ? 'sobrou na conta depois de pagar tudo' : 'saiu mais do que entrou — veio do que estava guardado'));
-  top.appendChild(left); box.appendChild(top);
-  const stats = el('div','herostats');
-  const stat = (label, value, cls) => { const d = el('div','hstat'); d.append(el('div','eyebrow', label), el('div','hv'+(cls?' '+cls:''), value)); stats.appendChild(d); };
-  stat('entrou', brl(c.entrou));
-  stat('faturas', '− '+brl(c.fat));
-  stat('pix, débito e contas', '− '+brl(c.fora));
-  if(Math.abs(c.invest) >= 1) stat(c.invest>0 ? 'investiu' : 'resgatou', (c.invest>0?'− ':'+ ')+brl(Math.abs(c.invest)));
-  box.appendChild(stats);
-  if(c.faturas.length){
-    const fl = el('div','herofat');
-    c.faturas.forEach(f=>{
-      const r = el('div','hfrow');
-      r.append(el('span',null, 'fatura que vence '+dmy(f.due)+(f.adiantada ? ' · paga adiantada' : f.paga ? ' · paga' : '')), el('b',null, brl(f.valor)));
-      fl.appendChild(r);
-    });
-    box.appendChild(fl);
-  }
-  // mês em andamento: o que ainda vem
-  if(live){
-    const pend = fixasPendentes(m), sai = pend.reduce((a,x)=>a+x.v,0);
-    const esp = rendaEsperada(m);
-    let falta = Math.max(0, esp - c.entrou); if(falta < Math.max(100, esp*0.05)) falta = 0;
-    if(falta >= 1 || sai >= 1){
-      const fim = c.sobra + falta - sai;
-      const pv = el('div','herofat');
-      if(falta >= 1){ const r = el('div','hfrow'); r.append(el('span',null,'ainda entra (renda esperada)'), el('b',null,'+ '+brl(falta))); pv.appendChild(r); }
-      if(sai >= 1){ const r = el('div','hfrow'); r.append(el('span',null,'ainda sai: '+pend.map(x=>pretty(x.name)).join(', ')), el('b',null,'− '+brl(sai))); pv.appendChild(r); }
-      const r = el('div','hfrow tot'); r.append(el('span',null,'no fim do mês'), el('b', fim<0?'neg':null, (fim<0?'− ':'')+brl(Math.abs(fim)))); pv.appendChild(r);
-      box.appendChild(pv);
-    }
-  }
-}
-
-/* ============ próximos meses e compras planejadas ============ */
-function porDiaCartao(){
-  const hoje = new Date();
-  let close = closingOn(hoje.getFullYear(), hoje.getMonth()); if(hoje > endOfDay(close)) close = closingOn(hoje.getFullYear(), hoje.getMonth()+1);
-  const dias = inv => Math.round((inv.close - inv.from)/864e5) + 1;
-  const passadas = [1,2,3,4,5,6].map(k=> invoiceFor(closingOn(close.getFullYear(), close.getMonth()-k))).filter(p=>p.items.length >= 5);
-  return median(passadas.map(p=> p.items.filter(t=>parcN(t)<=1 && !t.proj).reduce((a,t)=>a+t.amount,0) / dias(p)));
-}
-const planosAtivos = () => PLANOS.filter(p=>!p.del);
-// quanto das compras planejadas cai no mês ym (cartão: na fatura que vence; pix: no próprio mês)
-function planejadoEm(ym){
-  let v = 0;
-  planosAtivos().forEach(p=>{
-    const n = Math.max(1, p.parcelas||1), parc = p.valor/n;
-    if(p.forma==='pix'){ if(p.mes === ym) v += p.valor; return; }
-    const pri = addYm(p.mes, 1);                     // compra no mês X: 1ª parcela na fatura que vence em X+1
-    for(let j=0;j<n;j++) if(addYm(pri, j) === ym) v += parc;
-  });
-  return v;
-}
-function previsaoMes(ym){
-  const hoje = new Date(), inv = faturaQueVence(ym);
-  let fat = inv.total;
-  // fatura ainda aberta: soma o ritmo normal do cartão nos dias que faltam
-  if(endOfDay(inv.close) > hoje){
-    const ini = inv.from > hoje ? inv.from : hoje;
-    const dias = Math.max(0, Math.round((endOfDay(inv.close) - ini)/864e5));
-    fat += porDiaCartao() * dias;
-  }
-  if(PAGAS[ym] && PAGAS[ym].valor != null) fat = PAGAS[ym].valor;
-  const plan = planejadoEm(ym);
-  // fora do cartão: a mediana dos últimos 3 meses fechados
-  const atual = ymOf(hoje);
-  const ant = [1,2,3].map(k=> caixaMes(addYm(atual, -k)).fora).filter(x=>x>0);
-  const fora = median(ant);
-  const o = objetivo(); const st = o ? objStatus(o, atual) : null;
-  const guardar = st && st.falta > 0 ? st.porMes : 0;
-  const entra = rendaEsperada(atual);
-  const pagoAntes = mesPagamento(ym) !== ym;
-  const fatMes = pagoAntes ? 0 : fat;
-  return {ym, entra, fat: fatMes, fatPaga: pagoAntes, plan, fora, guardar, sobra: entra - fatMes - plan - fora - guardar};
-}
-function renderProximos(){
-  const box = $('#proxPanel'); box.classList.remove('hidden'); box.innerHTML = '';
-  const head = el('div','phead'); head.appendChild(el('h2',null,'Próximos meses'));
-  const add = el('button','btn ghost tiny','+ planejar compra'); add.type='button';
-  head.appendChild(add); box.appendChild(head);
-  box.appendChild(el('p','fnote','Quanto deve sobrar na conta em cada mês. Toque para ver a conta.'));
-
-  // formulário de compra planejada
-  const form = el('form','planform hidden');
-  const campo = (rot, tipo, val, ph) => { const l = el('label','objf'); l.appendChild(el('span','eyebrow', rot)); const i = document.createElement(tipo==='select' ? 'select' : 'input'); if(tipo!=='select'){ i.type = tipo; if(tipo==='number'){ i.min='0'; i.step='any'; i.inputMode='decimal'; } } if(val!=null) i.value = val; if(ph) i.placeholder = ph; l.appendChild(i); form.appendChild(l); return i; };
-  const iN = campo('o quê', 'text', '', 'ex.: tênis');
-  const iV = campo('valor total (R$)', 'number', '', 'ex.: 600');
-  const iP = campo('parcelas', 'number', 1); iP.step='1'; iP.min='1'; iP.max='24';
-  const iM = campo('quando', 'month', addYm(ymOf(new Date()), 1));
-  const iF = campo('como', 'select');
-  [['cartao','cartão'],['pix','Pix ou débito']].forEach(([k,l])=>{ const op = document.createElement('option'); op.value=k; op.textContent=l; iF.appendChild(op); });
-  const ok = el('button','btn tiny','planejar'); ok.type='submit'; form.appendChild(ok);
-  form.onsubmit = e => { e.preventDefault();
-    const v = parseFloat(iV.value); if(!(v>0) || !iN.value.trim() || !/^\d{4}-\d{2}$/.test(iM.value)) return;
-    PLANOS.push({id:'pl'+Date.now().toString(36), nome:iN.value.trim(), valor:v, parcelas: iF.value==='pix' ? 1 : Math.max(1, Math.min(24, parseInt(iP.value,10)||1)), mes:iM.value, forma:iF.value, at:nowIso()});
-    LS.set(K.planos, PLANOS); render(); };
-  add.onclick = ()=>{ form.classList.toggle('hidden'); if(!form.classList.contains('hidden')) iN.focus(); };
-  box.appendChild(form);
-
-  // compras planejadas
-  const ativos = planosAtivos().slice().sort((a,b)=> a.mes < b.mes ? -1 : 1);
-  if(ativos.length){
-    const pl = el('div','planlist');
-    ativos.forEach(p=>{
-      const r = el('div','planrow');
-      const n = Math.max(1, p.parcelas||1);
-      const tx = el('div'); tx.append(el('div','bn', p.nome), el('div','bk', monthLabel(p.mes)+' · '+(p.forma==='pix' ? 'Pix ou débito' : n>1 ? n+'× de '+brl(p.valor/n)+' no cartão' : 'cartão, à vista')));
-      const del = el('button','limlink','tirar'); del.type='button'; del.title='comprou ou desistiu';
-      del.onclick = ()=>{ p.del = true; p.at = nowIso(); LS.set(K.planos, PLANOS); render(); };
-      r.append(tx, el('b',null, brl(p.valor)), del);
-      pl.appendChild(r);
-    });
-    box.appendChild(pl);
-  }
-
-  // próximos 4 meses
-  const lista = el('div','proxlist');
-  const atual = ymOf(new Date());
-  for(let k=1;k<=4;k++){
-    const pv = previsaoMes(addYm(atual, k));
-    const r = el('details','proxrow'+(pv.sobra<0?' neg':''));
-    const sm = document.createElement('summary');
-    sm.append(el('span','pm', monthName(pv.ym)+' '+pv.ym.slice(2,4)), el('span','pv', (pv.sobra<0?'− ':'')+reais(Math.abs(pv.sobra))), el('span','pl', pv.sobra<0 ? 'falta' : 'sobra'));
-    r.appendChild(sm);
-    const ln = (rot, v, cls) => { const d = el('div','objlin'+(cls?' '+cls:'')); d.append(el('span',null,rot), el('span','ov', v)); r.appendChild(d); };
-    ln('Entra (renda esperada)', reais(pv.entra));
-    ln(pv.fatPaga ? 'Fatura de '+monthLabel(pv.ym)+' (já paga)' : 'Fatura que vence em '+monthLabel(pv.ym), pv.fatPaga ? '—' : '− '+reais(pv.fat));
-    if(pv.plan >= 1) ln('Compras planejadas', '− '+reais(pv.plan));
-    ln('Pix, débito e contas (média)', '− '+reais(pv.fora));
-    if(pv.guardar >= 1) ln('Guardar para o objetivo', '− '+reais(pv.guardar));
-    ln('Sobra', (pv.sobra<0?'− ':'')+reais(Math.abs(pv.sobra)), 'tot'+(pv.sobra<0?' neg':''));
-    lista.appendChild(r);
-  }
-  box.appendChild(lista);
+  renderDonut(spend, S);
 }
 
 function renderDonut(spend, S){
@@ -3319,6 +3068,27 @@ function renderFatura(){
   tile('previsão no fechamento ('+dmy(aberta.close)+')', previsao, faltam ? 'faltam '+faltam+' dias · uns '+reais(porDia)+' por dia no cartão' : 'fecha hoje');
   box.appendChild(g);
 
+  // caixa do mês: o que entrou, menos o que saiu por fora do cartão, menos a fatura que este dinheiro vai pagar
+  const ym = ymOf(today);
+  const doMes = txOfMonth(ym);
+  const entrou = doMes.filter(t=>effective(t).cat==='Receita' && !/^Flash/.test(t.method||'')).reduce((a,t)=>a-t.amount,0);
+  const aReceber = doMes.filter(t=>effective(t).cat==='Receita' && t.prov).reduce((a,t)=>a-t.amount,0);
+  const fora = doMes.filter(t=>isExpense(t) && t.amount>0 && t.method!=='Crédito' && !/^Flash/.test(t.method||'')).reduce((a,t)=>a+t.amount,0);
+  const investido = doMes.filter(t=>effective(t).cat==='Investimento').reduce((a,t)=>a+t.amount,0);
+  const paga = fechada || aberta;
+  const valorFat = fechada ? (fechada.paga && fechada.paga.valor != null ? fechada.paga.valor : fechada.total) : previsao;
+  const sobra = entrou - fora - Math.max(0, investido) - valorFat;
+  const conta = el('details','fatconta');
+  const sm = document.createElement('summary'); sm.append(el('span',null,'Caixa de '+monthName(ym)), el('b',(sobra>=0?'pos':'neg'), (sobra>=0?'sobra ':'falta ')+reais(Math.abs(sobra))));
+  conta.appendChild(sm);
+  const linha = (rot, v, cls) => { const r = el('div','fatlin'+(cls?' '+cls:'')); r.append(el('span', null, rot), el('span','fv', (v<0?'− ':'')+brl(Math.abs(v)))); conta.appendChild(r); };
+  linha('Entrou'+(aReceber ? ' (inclui '+reais(aReceber)+' a receber)' : ''), entrou);
+  linha('Pago fora do cartão (Pix, débito, conta)', -fora);
+  if(investido > 0.5) linha('Foi para investimentos', -investido);
+  linha((fechada ? 'Fatura fechada' : 'Fatura aberta (previsão)')+' · vence '+dmy(paga.due), -valorFat);
+  linha(sobra >= 0 ? 'Deve sobrar depois de pagar' : 'Falta para pagar tudo', sobra, sobra >= 0 ? 'tot pos' : 'tot neg');
+  conta.appendChild(el('p','fnote','Conta que o dinheiro que entra no mês paga a fatura que vence logo depois (a sua vence dia '+CARTAO.vence+'). Compras no cartão não entram em "pago fora do cartão" — elas estão na fatura.'));
+  box.appendChild(conta);
 }
 
 function median(xs){
@@ -4336,7 +4106,6 @@ function mergeBackup(b){
   if(b.fixed) FIXED = Object.assign(FIXED||{}, b.fixed);
   if(b.budget){ BUDGET = mergeBudget(BUDGET, b.budget); LS.set(K.budget, BUDGET); }
   if(b.cartao && (b.cartao.at||'') > (CARTAO.at||'')){ CARTAO = b.cartao; LS.set(K.cartao, CARTAO); }
-  if(Array.isArray(b.planos)){ let mud = false; b.planos.forEach(r=>{ const i = PLANOS.findIndex(x=>x.id===r.id); if(i<0){ PLANOS.push(r); mud = true; } else if((r.at||'') > (PLANOS[i].at||'')){ PLANOS[i] = r; mud = true; } }); if(mud) LS.set(K.planos, PLANOS); }
   if(b.pagas){ let mud = false; for(const k in b.pagas){ const r = b.pagas[k]; if(r && (r.at||'') > ((PAGAS[k]||{}).at||'')){ PAGAS[k] = r; mud = true; } } if(mud) LS.set(K.pagas, PAGAS); }
   // a fatura certa de um lançamento corrigida em outro aparelho
   const rem = new Map(b.tx.map(t=>[t.id,t]));
@@ -4447,7 +4216,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-26b';
+const APP_VERSAO = '2026-12-26c';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
@@ -5005,7 +4774,7 @@ async function openAtalho(){
    tabela (veja supabase.sql). Vazios, o app continua só local, como antes. */
 var SUPA_URL = 'https://wicijaskeaiplfucifta.supabase.co';
 var SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndpY2lqYXNrZWFpcGxmdWNpZnRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2NDE4NzgsImV4cCI6MjEwNzIxNzg3OH0.RDu947wTaCqh8dGApLy1m3C3tH8j3lme4GGiYY8lD8M';
-var SYNC_KEYS = ['tx','rules','over','cats','files','dismiss','fixed','fixedSeed','avg','budget','deleted','cartao','pagas','planos'];
+var SYNC_KEYS = ['tx','rules','over','cats','files','dismiss','fixed','fixedSeed','avg','budget','deleted','cartao','pagas'];
 var CLOUD_DIRTY = 'c6.cloud.dirty', CLOUD_AT = 'c6.cloud.at';
 var supa = null, cloudUser = null, cloudState = 'off', cloudMsg = '', pushTimer = null, applying = false, syncing = false;
 
@@ -5029,7 +4798,7 @@ function applyState(s){
   DEMO = false;
   TX = LS.get(K.tx, []); RULES_USER = LS.get(K.rules, {}); OVERRIDE = LS.get(K.over, {});
   CATS = LS.get(K.cats, DEFAULT_CATS); FILES = LS.get(K.files, []); DISMISSED = LS.get(K.dismiss, []); DELETED = new Set(LS.get(K.deleted, []));
-  FIXED = LS.get(K.fixed, null); BUDGET = LS.get(K.budget, null); CARTAO = LS.get(K.cartao, null) || Object.assign({}, CARTAO_PADRAO); PAGAS = LS.get(K.pagas, {}); PLANOS = LS.get(K.planos, []);
+  FIXED = LS.get(K.fixed, null); BUDGET = LS.get(K.budget, null); CARTAO = LS.get(K.cartao, null) || Object.assign({}, CARTAO_PADRAO); PAGAS = LS.get(K.pagas, {});
   const av = LS.get(K.avg, null); avgMonths = av ? new Set(av) : null;
   renderFiles(); render();
 }
