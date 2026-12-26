@@ -1076,6 +1076,26 @@ button.insight{border:0;font:inherit;color:inherit;text-align:left;width:100%;cu
 .mrecline polyline{fill:none;stroke:var(--pos);stroke-width:3;stroke-linejoin:round}
 .avgkey .kin::before{content:'';display:inline-block;width:14px;height:0;border-top:3px solid var(--pos);vertical-align:middle;margin-right:6px}
 .avgkey .kavg::before{content:'';display:inline-block;width:14px;height:0;border-top:2px dashed var(--line-strong);vertical-align:middle;margin:0 6px 0 12px}
+
+/* fatura do cartão em gráfico */
+.fwrap{display:flex;flex-direction:column;gap:10px}
+.fread{display:flex;flex-direction:column;gap:6px;min-height:52px}
+.frl{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.frl b{font:600 22px var(--f-mono);letter-spacing:-.02em}
+.frl b.neg{color:var(--crit)}
+.frl.sub{font-size:13px;color:var(--ink-3)}
+.frl.sub b{font-size:14px;color:var(--ink-2)}
+.fchart{display:flex;align-items:flex-end;gap:10px;height:160px;border-bottom:1px solid var(--line)}
+.fcol{position:relative;flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;border:0;background:transparent;padding:0;cursor:pointer}
+.fbar{position:relative;width:100%;max-width:46px;background:var(--bar);opacity:.45;transition:opacity .15s}
+.fcol.paga .fbar{background:var(--pos)}
+.fcol.fechada .fbar{background:var(--crit)}
+.fcol.cur .fbar,.fcol:hover .fbar{opacity:1}
+.fprev{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:46px;border:2px dashed var(--ink-3);border-bottom:0;box-sizing:border-box}
+.fcol:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.fnames{display:flex;gap:10px}
+.fnames span{flex:1;text-align:center;font:500 11px var(--f-mono);color:var(--ink-3)}
+.fnames span.cur{color:var(--ink);font-weight:600}
 </style>
 
 <div class="wrap">
@@ -3093,9 +3113,8 @@ function renderFatura(){
   aj.onclick = ()=> form.classList.toggle('hidden');
   box.appendChild(form);
 
-  // números da fatura
-  const g = el('div','invsum');
-  const tile = (rot, v, d, cor) => { const c = el('div','invtile'); const vv = el('div','v', brl(v)); if(cor) vv.style.color = cor; c.append(el('div','eyebrow', rot), vv); if(d) c.appendChild(el('div','d', d)); g.appendChild(c); return c; };
+  // gráfico: uma barra por fatura (pelo mês em que vence); a aberta mostra até onde deve chegar
+  const g = el('div','fwrap');
   // marcar como paga: guarda o valor que o banco cobrou e mostra a diferença para o que o site soma
   const pagar = (inv, c) => {
     const pg = inv.paga && inv.paga.valor != null ? inv.paga : null;
@@ -3120,17 +3139,44 @@ function renderFatura(){
     }
     c.appendChild(row);
   };
-  if(fechada){
-    const pg = fechada.paga && fechada.paga.valor != null;
-    const c = tile((pg ? '✓ paga' : 'fechada')+' · vence '+dmy(fechada.due), pg ? fechada.paga.valor : fechada.total, null, pg ? 'var(--pos)' : 'var(--crit)');
-    pagar(fechada, c);
+  const faturas = [];
+  for(let k=5; k>=1; k--){
+    const inv = invoiceFor(closingOn(close.getFullYear(), close.getMonth()-k));
+    if(!inv.items.length && !(inv.paga && inv.paga.valor != null)) continue;
+    const pg = inv.paga && inv.paga.valor != null;
+    faturas.push({inv, v: pg ? inv.paga.valor : inv.total, tipo: pg ? 'paga' : inv === fechada || (fechada && inv.dueYm === fechada.dueYm) ? 'fechada' : 'velha'});
   }
-  tile('aberta · vence '+dmy(aberta.due), aberta.total);
-  tile('previsão · fecha '+dmy(aberta.close), previsao);
+  faturas.push({inv: aberta, v: aberta.total, prev: Math.max(previsao, aberta.total), tipo: 'aberta'});
+  const max = Math.max(1, ...faturas.map(f=> Math.max(f.v, f.prev||0)));
+  const chart = el('div','fchart'), nomes = el('div','fnames'), leitura = el('div','fread');
+  const H = 150;
+  let escolhida = faturas.length - 1;
+  const mostra = i => {
+    escolhida = i; leitura.innerHTML = '';
+    chart.querySelectorAll('.fcol').forEach((c,j)=> c.classList.toggle('cur', j===i));
+    nomes.querySelectorAll('span').forEach((c,j)=> c.classList.toggle('cur', j===i));
+    const f = faturas[i], inv = f.inv;
+    const rot = f.tipo==='aberta' ? 'aberta · vence '+dmy(inv.due) : f.tipo==='paga' ? '✓ paga · vence '+dmy(inv.due) : f.tipo==='fechada' ? 'fechada · vence '+dmy(inv.due) : 'venceu '+dmy(inv.due);
+    const linha = el('div','frl'); linha.append(el('span','eyebrow', rot), el('b', f.tipo==='fechada' ? 'neg' : null, brl(f.v)));
+    leitura.appendChild(linha);
+    if(f.tipo==='aberta'){ const l2 = el('div','frl sub'); l2.append(el('span',null,'previsão · fecha '+dmy(inv.close)), el('b',null, brl(f.prev))); leitura.appendChild(l2); }
+    if(f.tipo==='paga' || f.tipo==='fechada') pagar(inv, leitura);
+  };
+  faturas.forEach((f,i)=>{
+    const col = el('button','fcol '+f.tipo); col.type = 'button';
+    col.setAttribute('aria-label', 'fatura que vence '+dmy(f.inv.due)+': '+brl(f.v));
+    if(f.prev && f.prev > f.v + 0.5){ const pv = el('div','fprev'); pv.style.height = (f.prev/max*H)+'px'; col.appendChild(pv); }
+    const bar = el('div','fbar'); bar.style.height = Math.max(2, f.v/max*H)+'px'; col.appendChild(bar);
+    col.onclick = ()=> mostra(i);
+    chart.appendChild(col);
+    nomes.appendChild(el('span', null, monthLabel(f.inv.dueYm).split('/')[0]));
+  });
+  g.append(leitura, chart, nomes);
   box.appendChild(g);
-
+  // começa pela fechada que falta pagar, senão pela aberta
+  const iFechada = faturas.findIndex(f=> f.tipo==='fechada');
+  mostra(iFechada >= 0 ? iFechada : faturas.length - 1);
 }
-
 function median(xs){
   const s = xs.slice().sort((a,b)=>a-b), n = s.length;
   if(!n) return 0;
@@ -4241,7 +4287,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-26j';
+const APP_VERSAO = '2026-12-27a';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
