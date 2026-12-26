@@ -2963,8 +2963,16 @@ function dueYmOf(t){
 function parcelasFuturas(dueYm){
   const parc = TX.filter(t=> isCartao(t) && parcOf(t));
   const totalN = t => +parcOf(t).split('/')[1];
-  const mesmaCompra = (a, b) => totalN(a) === totalN(b) && Math.abs(dayNum(a.date)-dayNum(b.date)) <= 4
-    && [...wordsOf(a.raw+' '+(a.merchant||''))].some(w=> wordsOf(b.raw+' '+(b.merchant||'')).has(w));
+  // mesma compra: mesmo nº de parcelas, uma palavra em comum e a mesma data — ou, quando o banco lança
+  // cada parcela com a data do mês dela (como a anuidade), o mesmo valor com as datas um mês por parcela
+  const mesmaCompra = (a, b) => {
+    if(totalN(a) !== totalN(b)) return false;
+    if(![...wordsOf(a.raw+' '+(a.merchant||''))].some(w=> wordsOf(b.raw+' '+(b.merchant||'')).has(w))) return false;
+    const dd = dayNum(b.date) - dayNum(a.date);
+    if(Math.abs(dd) <= 4) return true;
+    const dk = parcN(b) - parcN(a);
+    return Math.abs(a.amount - b.amount) <= Math.max(0.02, a.amount*0.01) && dk !== 0 && Math.abs(dd - dk*30.4) <= 12;
+  };
   const out = [], visto = new Set();
   parc.slice().sort((a,b)=> parcN(b)-parcN(a)).forEach(g=>{
     if(visto.has(g.id)) return;
@@ -2972,7 +2980,7 @@ function parcelasFuturas(dueYm){
     grupo.forEach(t=> visto.add(t.id));
     const N = totalN(g), k = parcN(g), base = dueYmOf(g);
     for(let j=k+1; j<=N; j++){
-      if(grupo.some(t=> parcN(t)===j)) continue;
+      if(grupo.some(t=> parcN(t)>=j)) continue;
       if(addYm(base, j-k) !== dueYm) continue;
       out.push({id:'proj-'+g.id+'-'+j, date:g.date, month:addYm(g.month||g.date.slice(0,7), j-k), raw:g.raw, merchant:g.merchant, cat:g.cat, sub:g.sub,
                 amount:g.amount, method:'Crédito', parcela:j+'/'+N, proj:true});
@@ -2985,7 +2993,8 @@ function invoiceFor(close){
   const from = new Date(prev.getFullYear(), prev.getMonth(), prev.getDate()+1);
   const due = dueAfter(close), dueYm = ymOf(due);
   const items = TX.filter(t=> isCartao(t) && dueYmOf(t) === dueYm);
-  const futuras = parcelasFuturas(dueYm);
+  // parcelas futuras só entram em fatura que ainda não fechou: a fechada já veio inteira do banco
+  const futuras = endOfDay(close) >= new Date() ? parcelasFuturas(dueYm) : [];
   const todos = items.concat(futuras);
   return {from, close, due, dueYm, items: todos, total: todos.reduce((a,t)=>a+t.amount,0), prov: items.filter(t=>t.prov).length, proj: futuras.length,
           paga: PAGAS[dueYm] || null};
@@ -3068,27 +3077,6 @@ function renderFatura(){
   tile('previsão no fechamento ('+dmy(aberta.close)+')', previsao, faltam ? 'faltam '+faltam+' dias · uns '+reais(porDia)+' por dia no cartão' : 'fecha hoje');
   box.appendChild(g);
 
-  // caixa do mês: o que entrou, menos o que saiu por fora do cartão, menos a fatura que este dinheiro vai pagar
-  const ym = ymOf(today);
-  const doMes = txOfMonth(ym);
-  const entrou = doMes.filter(t=>effective(t).cat==='Receita' && !/^Flash/.test(t.method||'')).reduce((a,t)=>a-t.amount,0);
-  const aReceber = doMes.filter(t=>effective(t).cat==='Receita' && t.prov).reduce((a,t)=>a-t.amount,0);
-  const fora = doMes.filter(t=>isExpense(t) && t.amount>0 && t.method!=='Crédito' && !/^Flash/.test(t.method||'')).reduce((a,t)=>a+t.amount,0);
-  const investido = doMes.filter(t=>effective(t).cat==='Investimento').reduce((a,t)=>a+t.amount,0);
-  const paga = fechada || aberta;
-  const valorFat = fechada ? (fechada.paga && fechada.paga.valor != null ? fechada.paga.valor : fechada.total) : previsao;
-  const sobra = entrou - fora - Math.max(0, investido) - valorFat;
-  const conta = el('details','fatconta');
-  const sm = document.createElement('summary'); sm.append(el('span',null,'Caixa de '+monthName(ym)), el('b',(sobra>=0?'pos':'neg'), (sobra>=0?'sobra ':'falta ')+reais(Math.abs(sobra))));
-  conta.appendChild(sm);
-  const linha = (rot, v, cls) => { const r = el('div','fatlin'+(cls?' '+cls:'')); r.append(el('span', null, rot), el('span','fv', (v<0?'− ':'')+brl(Math.abs(v)))); conta.appendChild(r); };
-  linha('Entrou'+(aReceber ? ' (inclui '+reais(aReceber)+' a receber)' : ''), entrou);
-  linha('Pago fora do cartão (Pix, débito, conta)', -fora);
-  if(investido > 0.5) linha('Foi para investimentos', -investido);
-  linha((fechada ? 'Fatura fechada' : 'Fatura aberta (previsão)')+' · vence '+dmy(paga.due), -valorFat);
-  linha(sobra >= 0 ? 'Deve sobrar depois de pagar' : 'Falta para pagar tudo', sobra, sobra >= 0 ? 'tot pos' : 'tot neg');
-  conta.appendChild(el('p','fnote','Conta que o dinheiro que entra no mês paga a fatura que vence logo depois (a sua vence dia '+CARTAO.vence+'). Compras no cartão não entram em "pago fora do cartão" — elas estão na fatura.'));
-  box.appendChild(conta);
 }
 
 function median(xs){
@@ -4216,7 +4204,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-26c';
+const APP_VERSAO = '2026-12-26d';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
