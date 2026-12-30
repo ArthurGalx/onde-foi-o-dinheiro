@@ -1956,10 +1956,18 @@ function seedFixed(){
 }
 
 /* mês de competência: o mês a que o lançamento se refere */
+// mês em que a fatura do lançamento fecha (a que fecha dia 23 de janeiro é a fatura de janeiro)
+const _mesFatura = new WeakMap();
+function fechaYmOf(t){
+  const k = t.date+'|'+(t.parcela||'')+'|'+(t.month||'')+'|'+(t.fatura||'')+'|'+CARTAO.fecha+'|'+CARTAO.vence;
+  const c = _mesFatura.get(t); if(c && c.k === k) return c.v;
+  const due = dueYmOf(t), v = CARTAO.vence > CARTAO.fecha ? due : addYm(due, -1);
+  _mesFatura.set(t, {k, v}); return v;
+}
 function mOf(t){
-  // compra parcelada no cartão: cada parcela conta no mês em que a fatura dela está aberta
-  // (a fatura que vence em fevereiro fecha dia 23 de janeiro: as parcelas dela são de janeiro)
-  if(t.method==='Crédito' && /^\s*\d+\s*\/\s*([2-9]|\d\d+)\s*$/.test(t.parcela||'') && !/FLASH|BENEF/i.test(t.card||'')) return addYm(dueYmOf(t), -1);
+  // cartão de crédito: tudo da fatura conta no mês em que ela fecha — compras de 24/12 a 23/01
+  // são de janeiro, porque é o salário de janeiro que paga essa fatura. Pix e débito, pela data.
+  if(t.method==='Crédito' && !/FLASH|BENEF/i.test(t.card||'')) return fechaYmOf(t);
   const f = FIXED && FIXED[t.merchant];
   // estornos seguem o mesmo mês da cobrança, senão o par +170/-170 se separa
   if(!f) return t.month;
@@ -4287,7 +4295,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-27a';
+const APP_VERSAO = '2026-12-30a';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
