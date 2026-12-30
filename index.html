@@ -1964,11 +1964,28 @@ function fechaYmOf(t){
   const due = dueYmOf(t), v = CARTAO.vence > CARTAO.fecha ? due : addYm(due, -1);
   _mesFatura.set(t, {k, v}); return v;
 }
+// conta fixa do lançamento. O print do banco às vezes corta o nome ("Pix recebido de 63.939.028"):
+// aí vale o CPF/CNPJ do começo, se ele já apareceu num lançamento de uma conta fixa
+let _fixDoc = null;
+const docOf = t => { const m = /\b(\d{2}\.\d{3}\.\d{3})(?:\/\d{4}-\d{2})?\b/.exec(t.raw||''); return m ? m[1] : null; };
+function fixedOf(t){
+  if(!FIXED) return null;
+  if(FIXED[t.merchant]) return FIXED[t.merchant];
+  const doc = docOf(t); if(!doc) return null;
+  const chave = TX.length+'|'+Object.keys(FIXED).join('|');
+  if(!_fixDoc || _fixDoc.k !== chave || _fixDoc.tx !== TX){
+    const map = {};
+    TX.forEach(x=>{ if(FIXED[x.merchant]){ const d = docOf(x); if(d && !map[d]) map[d] = x.merchant; } });
+    _fixDoc = {k: chave, tx: TX, map};
+  }
+  const nome = _fixDoc.map[doc];
+  return nome ? FIXED[nome] : null;
+}
 function mOf(t){
   // cartão de crédito: tudo da fatura conta no mês em que ela fecha — compras de 24/12 a 23/01
   // são de janeiro, porque é o salário de janeiro que paga essa fatura. Pix e débito, pela data.
   if(t.method==='Crédito' && !/FLASH|BENEF/i.test(t.card||'')) return fechaYmOf(t);
-  const f = FIXED && FIXED[t.merchant];
+  const f = fixedOf(t);
   // estornos seguem o mesmo mês da cobrança, senão o par +170/-170 se separa
   if(!f) return t.month;
   const d = new Date(t.date + 'T12:00:00');
@@ -4295,7 +4312,7 @@ goPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : (VIEW.g
    podia ficar dias na versão velha. Ao abrir e ao voltar para o app, baixa a página
    com um endereço único (que nenhum cache tem) e, se a versão for outra, recarrega
    por um endereço novo. Mude APP_VERSAO a cada mudança no app. */
-const APP_VERSAO = '2026-12-30a';
+const APP_VERSAO = '2026-12-30b';
 let checandoVersao = false;
 async function checarVersao(){
   if(checandoVersao || location.protocol === 'file:' || !navigator.onLine) return;
